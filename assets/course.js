@@ -396,6 +396,13 @@ ${code}
 ReactDOM.createRoot(document.getElementById('root')).render(<StrictMode><App /></StrictMode>);
 <\/script>`, offset: 0 };
     }
+    // css: style a fixed piece of HTML (from data-html), so lessons can focus on the CSS alone
+    if (lang === "css") {
+      return { doc: `<!doctype html><meta charset="utf-8">${bridge}<style>body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#1d1d1f}</style>${html || ""}
+<style>
+${code}
+</style>`, offset: 0 };
+    }
     // html (and anything else): inject the console bridge right after the doctype so standards mode is kept
     const m = code.match(/^\s*<!doctype[^>]*>/i);
     return { doc: m ? m[0] + bridge + code.slice(m[0].length) : bridge + code, offset: 0 };

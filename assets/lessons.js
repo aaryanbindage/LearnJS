@@ -6,9 +6,12 @@ window.COURSE = [
     ["ide-tools", "Recommended IDEs, extensions & tools"]
   ]},
   { part: "Part 1 — HTML", items: [
-    ["01-html-text", "Document structure & text"],
-    ["02-html-media-semantics", "Links, images, media & semantic layout"],
-    ["03-html-forms-a11y", "Forms, tables & accessibility"]
+    ["01-html-text", "Your first web page: tags & elements"],
+    ["html-text-links", "Text, lists & links"],
+    ["02-html-media-semantics", "Images, audio & video"],
+    ["html-structure", "Page structure & semantic HTML"],
+    ["03-html-forms-a11y", "Forms: getting input from people"],
+    ["html-tables-a11y", "Tables & accessibility"]
   ]},
   { part: "Part 2 — CSS", items: [
     ["04-css-selectors", "Selectors, cascade & specificity"],

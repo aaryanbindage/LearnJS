@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tables &amp; accessibility</title>
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body data-slug="html-tables-a11y">
+<main><article>
+<h1>Tables &amp; accessibility</h1>
+<p class="lede">This lesson finishes the HTML part. First, tables, for showing data in rows and columns. Then accessibility: making sure your pages work for everyone, including people who use a keyboard instead of a mouse, or a screen reader instead of a screen. You've been learning good habits all along; here they come together into a checklist you'll use for the rest of the course.</p>
+
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Build tables with headers and captions.</li>
+<li>Understand who accessibility helps, and why it matters.</li>
+<li>Check a page with only the keyboard.</li>
+<li>Learn the first rule of ARIA.</li>
+<li>Use an accessibility checklist for every page you build.</li>
+</ul><p class="time">About 40 minutes.</p></section>
+
+<h2>Tables</h2>
+<p>A table is for <dfn>tabular data</dfn>: information that naturally has rows and columns, like a timetable, a price list, or a sports league.</p>
+<textarea class="code" data-lang="html" data-run data-height="300px">
+<table>
+  <caption>Opening hours</caption>
+  <thead>
+    <tr>
+      <th scope="col">Day</th>
+      <th scope="col">Opens</th>
+      <th scope="col">Closes</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Monday</th><td>7am</td><td>3pm</td></tr>
+    <tr><th scope="row">Saturday</th><td>8am</td><td>1pm</td></tr>
+    <tr><th scope="row">Sunday</th><td colspan="2">Closed</td></tr>
+  </tbody>
+</table>
+</textarea>
+<p>It's built from small pieces, one row at a time:</p>
+<table>
+<tr><th>Element</th><th>Means</th></tr>
+<tr><td><code>&lt;table&gt;</code></td><td>The whole table</td></tr>
+<tr><td><code>&lt;caption&gt;</code></td><td>The table's title. Screen readers announce it first.</td></tr>
+<tr><td><code>&lt;thead&gt;</code>, <code>&lt;tbody&gt;</code></td><td>The heading rows and the body rows</td></tr>
+<tr><td><code>&lt;tr&gt;</code></td><td>A table row</td></tr>
+<tr><td><code>&lt;th&gt;</code></td><td>A header cell. <code>scope="col"</code> means "this heads a column"; <code>scope="row"</code>, "this heads a row".</td></tr>
+<tr><td><code>&lt;td&gt;</code></td><td>A data cell</td></tr>
+</table>
+<p><code>colspan="2"</code> makes a cell stretch across two columns (and <code>rowspan</code> down several rows). Use them sparingly: complicated tables are hard for everyone to read.</p>
+<p>Why the headers matter: a screen reader user moving to the "3pm" cell hears "Closes, Monday, 3pm". Without <code>&lt;th&gt;</code>, they'd hear just "3pm" and have to work out which column it was in.</p>
+<div class="callout mistake"><span class="label">Don't use tables for layout</span>Long ago, websites were laid out with invisible tables. Don't: screen readers read it out as a confusing table, and it can't adapt to phone screens. Layout is CSS's job (Flexbox and Grid, in Part 2).</div>
+
+<h2>Accessibility: the web is for everyone</h2>
+<p><dfn>Accessibility</dfn> (often written <strong>a11y</strong>: "a", then 11 letters, then "y") means making things usable by as many people as possible. Around one in five people has a disability, and many more have a temporary or situational one:</p>
+<table>
+<tr><th>Permanent</th><th>Temporary</th><th>Situational</th></tr>
+<tr><td>Blind; uses a screen reader</td><td>Eye infection</td><td>Bright sunlight on a phone</td></tr>
+<tr><td>Can't use a mouse; uses a keyboard or switch</td><td>Broken arm</td><td>Holding a baby in one arm</td></tr>
+<tr><td>Deaf</td><td>Ear infection</td><td>A noisy train; a sleeping house</td></tr>
+<tr><td>Dyslexia; learning disability</td><td>Concussion</td><td>Tired, stressed, in a hurry</td></tr>
+</table>
+<p>Accessible sites are better for everyone. It's also required by law for many organisations, and it's a skill employers look for.</p>
+<div class="callout tip"><span class="label">Good news</span>Most accessibility comes free with the HTML you've already learned: real headings, <code>alt</code> text, labelled form fields, <code>&lt;button&gt;</code>s and links, and semantic regions. The hard part is resisting shortcuts that break them.</div>
+
+<h2>The keyboard test</h2>
+<p>Many people can't use a mouse. Everything on your page must work with a keyboard alone:</p>
+<table>
+<tr><th>Key</th><th>Does</th></tr>
+<tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd></td><td>Move to the next / previous link, button or field</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>Follow a link, press a button</td></tr>
+<tr><td><kbd>Space</kbd></td><td>Press a button, tick a checkbox</td></tr>
+<tr><td>Arrow keys</td><td>Choose radio buttons and drop-down options</td></tr>
+</table>
+<p>Click inside the result below, then press <kbd>Tab</kbd> a few times:</p>
+<textarea class="code" data-lang="html" data-run data-height="200px">
+<p><a href="#">A real link</a></p>
+<p><button>A real button</button></p>
+<p><span onclick="this.textContent = 'Clicked with a mouse!'" style="background: #ddd; padding: 4px">A fake button made from a span</span></p>
+<p><label for="k">A field</label> <input id="k"></p>
+</textarea>
+<p>The link, the button and the field each get a focus outline as you reach them. The fake button never does: keyboard users can't reach it at all. That's why you should always use <code>&lt;button&gt;</code> for things that do something, and <code>&lt;a href&gt;</code> for things that go somewhere.</p>
+<div class="try"><span class="label">Try it</span>Unplug your mouse (or don't touch your trackpad) and try to use a website you like, using only the keyboard. Can you see where you are on the page? Can you reach everything?</div>
+
+<h2>Screen readers</h2>
+<p>A <dfn>screen reader</dfn> reads the page aloud (or on a braille display), and lets people jump around by headings, links, landmarks (<code>&lt;nav&gt;</code>, <code>&lt;main&gt;</code>…) and form fields. Every computer and phone has one built in: <strong>Narrator</strong> on Windows (<kbd>Ctrl</kbd> + <kbd>Win</kbd> + <kbd>Enter</kbd>), <strong>VoiceOver</strong> on Mac and iPhone (<kbd>Cmd</kbd> + <kbd>F5</kbd> on a Mac), and <strong>TalkBack</strong> on Android. Try one for five minutes on your own page: it's the fastest way to understand why headings and labels matter.</p>
+
+<h2>ARIA, and its first rule</h2>
+<p><dfn>ARIA</dfn> is a set of attributes that add accessibility information, like <code>aria-label</code>, <code>aria-describedby</code> (from the forms lesson) and <code>aria-expanded</code>. They change what screen readers announce, and nothing else: they don't add keyboard support or behaviour.</p>
+<textarea class="code" data-lang="html">
+<!-- A button that shows only an icon needs a name -->
+<button aria-label="Close">✕</button>
+
+<!-- Hide something decorative from screen readers -->
+<span aria-hidden="true">★★★★☆</span> <span>4 out of 5 stars</span>
+</textarea>
+<div class="callout warn"><span class="label">The first rule of ARIA</span>If a real HTML element does the job, use it instead of ARIA. <code>&lt;button&gt;</code> beats <code>&lt;div role="button"&gt;</code> every time: it already works with the keyboard and is announced correctly. Wrong ARIA is worse than no ARIA.</div>
+
+<h2>Your accessibility checklist</h2>
+<p>Run through this for every page you build in this course. It catches most problems:</p>
+<ol class="steps">
+<li><strong>Language</strong>: <code>&lt;html lang="en"&gt;</code> (or your page's language).</li>
+<li><strong>Title</strong>: each page has a unique, descriptive <code>&lt;title&gt;</code>.</li>
+<li><strong>Headings</strong>: one <code>&lt;h1&gt;</code>, then levels in order, no skipping.</li>
+<li><strong>Landmarks</strong>: <code>&lt;header&gt;</code>, <code>&lt;nav&gt;</code>, <code>&lt;main&gt;</code>, <code>&lt;footer&gt;</code>.</li>
+<li><strong>Images</strong>: every <code>&lt;img&gt;</code> has suitable <code>alt</code> (empty for decoration).</li>
+<li><strong>Links</strong>: link text makes sense on its own.</li>
+<li><strong>Forms</strong>: every field has a label; groups use <code>&lt;fieldset&gt;</code>.</li>
+<li><strong>Keyboard</strong>: everything works with <kbd>Tab</kbd>, <kbd>Enter</kbd> and <kbd>Space</kbd>, and you can always see where you are.</li>
+<li><strong>Colour and contrast</strong>: text is easy to read against its background, and colour is never the only way information is shown. (More on this in Part 2.)</li>
+<li><strong>Zoom</strong>: the page still works at 200% zoom (<kbd>Ctrl</kbd> + <kbd>+</kbd>).</li>
+</ol>
+<p>Tools help too. In Chrome or Edge DevTools, the <strong>Lighthouse</strong> tab has an accessibility audit; the free <strong>axe DevTools</strong> browser extension gives more detail. Automated tools catch about a third of problems, so always do the keyboard test as well.</p>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li>Tables are for data: <code>&lt;caption&gt;</code>, <code>&lt;thead&gt;</code>/<code>&lt;tbody&gt;</code>, <code>&lt;tr&gt;</code>, <code>&lt;th scope&gt;</code>, <code>&lt;td&gt;</code>. Never for layout.</li>
+<li>Accessibility helps everyone, with permanent, temporary and situational needs.</li>
+<li>Everything must work with a keyboard: use real <code>&lt;button&gt;</code>s and links.</li>
+<li>Screen readers rely on headings, landmarks, alt text and labels.</li>
+<li>ARIA only changes what's announced; prefer real HTML elements.</li>
+<li>Use the checklist, Lighthouse or axe, and the keyboard test on every page.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2>
+<textarea class="code" data-lang="html" data-run data-height="240px">
+<!-- Practice space -->
+
+</textarea>
+<ol>
+<li>Make a table of your weekly timetable (or a football league, or a price list), with a caption and column and row headers.</li>
+<li>Run the keyboard test on the pages you've made on your computer. Fix anything you can't reach.</li>
+<li>Run a Lighthouse accessibility audit on your <code>index.html</code> (open it with Live Server or <code>npx vite</code>, then DevTools → Lighthouse). Fix what it finds.</li>
+<li>What's wrong with <code>&lt;div onclick="save()"&gt;Save&lt;/div&gt;</code>, and how would you fix it?
+<details><summary>Show answer</summary>Keyboard users can't reach or press it, and screen readers don't announce it as a button. Use <code>&lt;button type="button" onclick="save()"&gt;Save&lt;/button&gt;</code>.</details></li>
+</ol></section>
+
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>What does <code>scope="col"</code> do on a <code>&lt;th&gt;</code>?</summary>It marks the cell as the header for its column, so screen readers can announce it with each cell in that column.</details>
+<details><summary>Name two situational reasons someone might need an accessible site.</summary>For example: bright sunlight on a screen, holding something in one hand, a noisy place with no sound, or being very tired.</details>
+<details><summary>What's the first rule of ARIA?</summary>Don't use ARIA if a native HTML element already does the job.</details>
+</section>
+</article></main>
+<script src="assets/lessons.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

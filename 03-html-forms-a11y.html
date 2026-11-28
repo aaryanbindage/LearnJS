@@ -3,86 +3,234 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lesson 3 — Forms, Tables & Accessibility</title>
+<title>Forms</title>
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body data-slug="03-html-forms-a11y">
 <main><article>
-<h1>Lesson 3 — Forms, tables &amp; accessibility</h1>
-<p class="lede">Collect input, present tabular data, and make everything usable by everyone.</p>
+<h1>Forms: getting input from people</h1>
+<p class="lede">Sign-up pages, search boxes, checkouts, contact pages: whenever a website asks you something, that's a form. In this lesson you'll build forms from the ground up, with labels, the right kinds of input, choices, and built-in checking, so they work well for everyone.</p>
 
-<h2>Forms</h2>
-<p>Try submitting this form empty, then with a bad email. The browser validates for free.</p>
-<textarea class="code" data-lang="html" data-run>
-<style>
-  body{font-family:system-ui;padding:8px} div{margin:.5rem 0}
-  label{display:block;font-weight:600} input:invalid{outline:2px solid crimson}
-</style>
-<form onsubmit="event.preventDefault(); alert('Valid! Would POST to server.')">
-  <div><label for="email">Email</label>
-    <input id="email" name="email" type="email" required autocomplete="email"></div>
-  <div><label for="age">Age</label>
-    <input id="age" name="age" type="number" min="13" max="120"></div>
-  <fieldset><legend>Plan</legend>
-    <label><input type="radio" name="plan" value="free" checked> Free</label>
-    <label><input type="radio" name="plan" value="pro"> Pro</label>
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Build a form with <code>&lt;form&gt;</code>, <code>&lt;label&gt;</code>, <code>&lt;input&gt;</code> and <code>&lt;button&gt;</code>.</li>
+<li>Choose the right input type: email, number, date, password and more.</li>
+<li>Offer choices with checkboxes, radio buttons and drop-downs.</li>
+<li>Group fields, and give hints.</li>
+<li>Check answers with built-in validation.</li>
+</ul><p class="time">About 45 minutes.</p></section>
+
+<h2>Your first form</h2>
+<textarea class="code" data-lang="html" data-run data-height="190px">
+<form>
+  <label for="name">Your name</label>
+  <input id="name" name="name">
+
+  <button>Say hello</button>
+</form>
+</textarea>
+<p>Type something, and press the button. The page reloads, and if you look closely, your answer appears in the address (as <code>?name=...</code>). That's the form <em>sending</em> its data. Here are the parts:</p>
+<ul>
+<li><code>&lt;form&gt;</code> wraps the whole form.</li>
+<li><code>&lt;input&gt;</code> is a box to type in. It's empty, like <code>&lt;img&gt;</code>: no closing tag.</li>
+<li><code>&lt;label&gt;</code> is the visible name of the field.</li>
+<li><code>&lt;button&gt;</code> inside a form sends ("submits") it.</li>
+</ul>
+
+<h3>Labels are not optional</h3>
+<p>The label is connected to its input: the label's <code>for</code> matches the input's <code>id</code>. That connection matters:</p>
+<ul>
+<li>Screen readers read the label out when someone reaches the input. Without it, they hear only "edit text, blank".</li>
+<li>Clicking the label puts the cursor in the box (or ticks the checkbox), which makes small controls far easier to hit.</li>
+</ul>
+<div class="try"><span class="label">Try it</span>Click the words "Your name" in the example. The cursor jumps into the box. Now change <code>for="name"</code> to <code>for="nope"</code>, and try again.</div>
+<div class="callout mistake"><span class="label">Common mistake</span>Using <code>placeholder</code> (the grey hint text inside a box) instead of a label. It disappears as soon as you start typing, so people forget what the box was for, and it's often too faint to read. Use a label always; a placeholder only for an example, like <code>placeholder="e.g. Sam Smith"</code>.</div>
+
+<h3>What <code>name</code> is for</h3>
+<p>When a form is sent, each value is labelled with its input's <code>name</code>. A server receiving <code>name=Sam&amp;email=sam@example.com</code> knows which is which. No <code>name</code>, and that field isn't sent at all. (<code>id</code> is for the label; <code>name</code> is for the data. They're often the same word.)</p>
+
+<h2>Input types</h2>
+<p>The <code>type</code> attribute changes what kind of input it is. The right type gives people the right keyboard on phones, checks the answer, and sometimes a whole picker:</p>
+<textarea class="code" data-lang="html" data-run data-height="520px">
+<form>
+  <p><label for="email">Email</label><br>
+     <input type="email" id="email" name="email" autocomplete="email"></p>
+
+  <p><label for="pw">Password</label><br>
+     <input type="password" id="pw" name="password" autocomplete="new-password"></p>
+
+  <p><label for="age">Age</label><br>
+     <input type="number" id="age" name="age" min="0" max="120"></p>
+
+  <p><label for="phone">Phone</label><br>
+     <input type="tel" id="phone" name="phone" autocomplete="tel"></p>
+
+  <p><label for="site">Website</label><br>
+     <input type="url" id="site" name="website" placeholder="https://"></p>
+
+  <p><label for="day">Delivery date</label><br>
+     <input type="date" id="day" name="day"></p>
+
+  <p><label for="colour">Favourite colour</label><br>
+     <input type="color" id="colour" name="colour" value="#ff9900"></p>
+
+  <p><label for="vol">Volume</label><br>
+     <input type="range" id="vol" name="volume" min="0" max="10"></p>
+
+  <p><label for="q">Search</label><br>
+     <input type="search" id="q" name="q"></p>
+</form>
+</textarea>
+<table>
+<tr><th>Type</th><th>For</th></tr>
+<tr><td><code>text</code> (the default)</td><td>Any short text</td></tr>
+<tr><td><code>email</code>, <code>tel</code>, <code>url</code></td><td>Emails, phone numbers, web addresses: phones show a keyboard with <code>@</code>, digits, or <code>.com</code></td></tr>
+<tr><td><code>password</code></td><td>Hides what's typed</td></tr>
+<tr><td><code>number</code></td><td>Numbers you'd do maths with, like a quantity. (Not phone numbers or card numbers: use <code>tel</code> or <code>text</code> with <code>inputmode="numeric"</code>.)</td></tr>
+<tr><td><code>date</code>, <code>time</code></td><td>A date or time picker</td></tr>
+<tr><td><code>checkbox</code>, <code>radio</code></td><td>Choices (next section)</td></tr>
+<tr><td><code>file</code></td><td>Choosing a file to upload</td></tr>
+</table>
+<p><code>autocomplete</code> tells the browser what the field is (like <code>email</code>, <code>name</code>, <code>street-address</code>), so it can fill it in for people. It saves a lot of typing, especially on phones.</p>
+
+<h2>Longer text: <code>&lt;textarea&gt;</code></h2>
+<p>For messages and comments, use <code>&lt;textarea&gt;</code>. Unlike <code>&lt;input&gt;</code>, it has a closing tag; anything between the tags is the starting text. <code>rows</code> sets its height in lines.</p>
+<textarea class="code" data-lang="html" data-run data-height="170px">
+<label for="msg">Your message</label><br>
+&lt;textarea id="msg" name="message" rows="4">&lt;/textarea>
+</textarea>
+
+<h2>Choices</h2>
+<p>Two kinds of tick box: <strong>checkboxes</strong> let people tick any number of options; <strong>radio buttons</strong> let them choose exactly one.</p>
+<textarea class="code" data-lang="html" data-run data-height="420px">
+<form>
+  <fieldset>
+    <legend>Toppings</legend>
+    <input type="checkbox" id="cheese" name="toppings" value="cheese" checked>
+    <label for="cheese">Cheese</label><br>
+    <input type="checkbox" id="olives" name="toppings" value="olives">
+    <label for="olives">Olives</label><br>
+    <input type="checkbox" id="basil" name="toppings" value="basil">
+    <label for="basil">Basil</label>
   </fieldset>
-  <label><input type="checkbox" name="news"> Send me news</label>
-  <div><label for="c">Country</label>
-    <select id="c" name="country"><option value="us">USA</option><option value="uk">UK</option></select></div>
-  <div><label for="msg">Message</label>
-    <textarea id="msg" name="msg" rows="3" maxlength="500"></textarea></div>
-  <button type="submit">Send</button>
+
+  <fieldset>
+    <legend>Size</legend>
+    <input type="radio" id="small" name="size" value="small">
+    <label for="small">Small</label><br>
+    <input type="radio" id="medium" name="size" value="medium" checked>
+    <label for="medium">Medium</label><br>
+    <input type="radio" id="large" name="size" value="large">
+    <label for="large">Large</label>
+  </fieldset>
+
+  <button>Order</button>
 </form>
 </textarea>
 <ul>
-<li><strong>Every input needs a <code>&lt;label&gt;</code></strong>, linked by <code>for</code>/<code>id</code> or by wrapping.</li>
-<li><code>name</code> is the key sent to the server; <code>value</code> is the data.</li>
-<li>Input types: <code>text email password number tel url date time color range file search checkbox radio hidden</code>.</li>
-<li>Validation attributes: <code>required pattern minlength maxlength min max step</code>. Style with <code>:invalid</code> and <code>:valid</code>.</li>
-<li><code>method="get"</code> puts data in the URL (searches); <code>post</code> sends it in the body (changes data).</li>
-<li>A <code>&lt;button&gt;</code> inside a form submits by default. Use <code>type="button"</code> otherwise.</li>
+<li>Radio buttons with the same <code>name</code> form a group: picking one un-picks the others. (They're named after old car radios, where pressing one station button popped the others out.)</li>
+<li><code>value</code> is what's sent when that option is chosen.</li>
+<li><code>checked</code> chooses an option to start with. It's an attribute without a value: being there means "yes".</li>
+<li><code>&lt;fieldset&gt;</code> groups related controls, and its <code>&lt;legend&gt;</code> is the group's label. Screen readers announce it: "Size, group. Small, radio button, 1 of 3".</li>
 </ul>
 
-<h2>Tables (tabular data only, never layout)</h2>
-<textarea class="code" data-lang="html" data-run>
-<style>body{font-family:system-ui} table{border-collapse:collapse} th,td{border:1px solid #bbb;padding:6px 12px}</style>
-<table>
-  <caption>Quarterly sales</caption>
-  <thead><tr><th scope="col">Quarter</th><th scope="col">Sales</th></tr></thead>
-  <tbody>
-    <tr><th scope="row">Q1</th><td>$10k</td></tr>
-    <tr><th scope="row">Q2</th><td>$14k</td></tr>
-  </tbody>
-  <tfoot><tr><th scope="row">Total</th><td>$24k</td></tr></tfoot>
-</table>
+<h3>Drop-downs: <code>&lt;select&gt;</code></h3>
+<textarea class="code" data-lang="html" data-run data-height="140px">
+<label for="country">Country</label>
+<select id="country" name="country">
+  <option value="">Choose one…</option>
+  <option value="gb">United Kingdom</option>
+  <option value="ie">Ireland</option>
+  <option value="us">United States</option>
+</select>
 </textarea>
-<p><code>colspan</code> and <code>rowspan</code> merge cells.</p>
+<p>Use radio buttons for a handful of options (everyone can see them all at once), and a drop-down for long lists like countries.</p>
 
-<h2>Accessibility essentials</h2>
+<h2>Hints</h2>
+<p>When a field needs explaining, add a hint and connect it with <code>aria-describedby</code>, so screen readers read it after the label:</p>
+<textarea class="code" data-lang="html" data-run data-height="140px">
+<label for="newpw">Choose a password</label><br>
+<input type="password" id="newpw" name="password" aria-describedby="pw-hint" autocomplete="new-password">
+<p id="pw-hint"><small>At least 12 characters. A short sentence works well.</small></p>
+</textarea>
+
+<h2>Built-in validation</h2>
+<p>Browsers can check answers before the form is sent, with no code from you. Press "Sign up" without filling anything in:</p>
+<textarea class="code" data-lang="html" data-run data-height="330px">
+<form>
+  <p><label for="em">Email (required)</label><br>
+     <input type="email" id="em" name="email" required></p>
+
+  <p><label for="user">Username (3–15 letters or numbers)</label><br>
+     <input id="user" name="username" required minlength="3" maxlength="15" pattern="[A-Za-z0-9]+"></p>
+
+  <p><label for="qty">Tickets (1–6)</label><br>
+     <input type="number" id="qty" name="tickets" min="1" max="6" value="1"></p>
+
+  <p><input type="checkbox" id="terms" name="terms" required>
+     <label for="terms">I agree to the rules</label></p>
+
+  <button>Sign up</button>
+</form>
+</textarea>
+<table>
+<tr><th>Attribute</th><th>Checks</th></tr>
+<tr><td><code>required</code></td><td>It's not empty (or the box is ticked)</td></tr>
+<tr><td><code>type="email"</code>, <code>type="url"</code></td><td>It looks like an email or a web address</td></tr>
+<tr><td><code>minlength</code>, <code>maxlength</code></td><td>The length of the text</td></tr>
+<tr><td><code>min</code>, <code>max</code>, <code>step</code></td><td>Number and date ranges</td></tr>
+<tr><td><code>pattern</code></td><td>The text matches a pattern (a "regular expression", which you'll meet in Part 3)</td></tr>
+</table>
+<div class="callout warn"><span class="label">Important</span>Browser checks are a convenience for honest users. Anyone can switch them off, so a server must <em>always</em> check the data again. You'll do that in the backend lessons.</div>
+
+<h2>Buttons</h2>
+<textarea class="code" data-lang="html">
+<button type="submit">Send</button>     <!-- sends the form (the default inside a form) -->
+<button type="button">Preview</button>  <!-- does nothing until you add JavaScript -->
+<button type="reset">Clear</button>     <!-- empties the form: rarely a good idea -->
+</textarea>
+<p>Write button text that says what happens: "Create account", "Send message", "Pay £24.00", rather than "Submit".</p>
+
+<h2>Where does the data go?</h2>
+<p>Two attributes on <code>&lt;form&gt;</code> control sending:</p>
+<textarea class="code" data-lang="html">
+<form action="/search" method="get">  <!-- adds the data to the address: /search?q=cats -->
+<form action="/signup" method="post"> <!-- sends the data hidden in the request: for anything private -->
+</textarea>
+<p><code>action</code> is the address that receives the data; <code>method</code> is how. Use <code>get</code> for searches and filters (so the result can be bookmarked and shared), and <code>post</code> for anything that changes something or is private, like sign-ups and passwords. Right now you have no server to receive data; in Part 4 you'll handle forms with JavaScript, and in Part 10 on a server.</p>
+
+<div class="callout mistake"><span class="label">Common mistakes</span><ul>
+<li><strong>No <code>&lt;label&gt;</code></strong>, or a label whose <code>for</code> doesn't match the input's <code>id</code>.</li>
+<li><strong>Missing <code>name</code></strong>: the value isn't sent.</li>
+<li><strong>Radio buttons with different <code>name</code>s</strong>: then they don't work as a group.</li>
+<li><strong><code>type="number"</code> for phone or card numbers</strong>.</li>
+<li><strong>Trusting browser validation</strong> on its own.</li>
+</ul></div>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li><code>&lt;form&gt;</code> holds fields and a <code>&lt;button&gt;</code>; every field needs a <code>&lt;label for&gt;</code> and a <code>name</code>.</li>
+<li>Pick the right <code>type</code>: email, password, number, tel, date...; add <code>autocomplete</code>.</li>
+<li><code>&lt;textarea&gt;</code> for long text; checkboxes (many), radios (one, same <code>name</code>), <code>&lt;select&gt;</code> (long lists).</li>
+<li><code>&lt;fieldset&gt;</code> + <code>&lt;legend&gt;</code> group fields; <code>aria-describedby</code> links hints.</li>
+<li><code>required</code>, <code>minlength</code>, <code>min</code>/<code>max</code>, <code>pattern</code> check answers; servers must check again.</li>
+<li><code>action</code> and <code>method</code> (<code>get</code> or <code>post</code>) control where data goes.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2>
+<textarea class="code" data-lang="html" data-run data-height="240px">
+<!-- Practice space -->
+
+</textarea>
 <ol>
-<li><strong>Semantic HTML first.</strong> It gives keyboard and screen-reader support for free.</li>
-<li><strong>Keyboard</strong>: everything reachable with <kbd>Tab</kbd>, activatable with <kbd>Enter</kbd>/<kbd>Space</kbd>, with a visible focus ring. Never <code>outline: none</code> without a replacement.</li>
-<li><strong>Text alternatives</strong>: <code>alt</code>, captions, transcripts.</li>
-<li><strong>Contrast</strong>: at least 4.5:1 for body text (WCAG AA).</li>
-<li><strong>ARIA is a last resort.</strong> No ARIA beats bad ARIA. Useful: <code>aria-label</code>, <code>aria-expanded</code>, <code>aria-live="polite"</code>, <code>aria-hidden</code>.</li>
-<li>Never convey information by color alone.</li>
-<li>Real <code>&lt;button&gt;</code> for actions, real <code>&lt;a&gt;</code> for navigation.</li>
-<li>Put a skip link first in the body: <code>&lt;a href="#main"&gt;Skip to content&lt;/a&gt;</code>.</li>
-</ol>
-<div class="callout warn"><span class="label">Common mistake</span>A <code>placeholder</code> is not a label. It disappears while typing and often has poor contrast.</div>
-
-<section class="exercises"><h2>Exercises</h2><ol>
-<li>Build a registration form with 6+ input types, all labeled and validated. Use <code>method="get"</code> and read the URL after submitting.</li>
-<li>Build a table of 5 items with a caption, header scopes and a footer total.</li>
-<li>Operate your forms using only the keyboard.</li>
-<li>Run Lighthouse (DevTools) on your page and reach 100 for Accessibility.</li>
-<li>Turn on VoiceOver (<kbd>Cmd</kbd>+<kbd>F5</kbd>) and listen to your page.</li>
+<li>Build a contact form: name, email (both required), a topic drop-down, and a message.</li>
+<li>Build a pizza order form: size (radio), toppings (checkboxes), a delivery date, and a quantity between 1 and 10.</li>
+<li>What's wrong here? <code>&lt;input type="radio" name="a" id="yes"&gt;&lt;label&gt;Yes&lt;/label&gt; &lt;input type="radio" name="b" id="no"&gt;&lt;label&gt;No&lt;/label&gt;</code>
+<details><summary>Show answer</summary>The radios have different names (<code>a</code> and <code>b</code>), so both can be chosen at once: give them the same name. The labels have no <code>for</code>, so they aren't connected: add <code>for="yes"</code> and <code>for="no"</code>. And each needs a <code>value</code>, or the server receives just "on".</details></li>
 </ol></section>
 
-<section class="checkpoint"><h2>Checkpoint</h2>
-<details><summary>Why can't <code>&lt;div onclick&gt;</code> be a button?</summary>It isn't focusable, has no button role for assistive tech, and doesn't respond to Enter/Space. A real <code>&lt;button&gt;</code> provides all of that.</details>
-<details><summary>What's wrong with placeholder-as-label?</summary>It vanishes on input, has low contrast, and isn't reliably announced as a label.</details>
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>How do you connect a label to its input?</summary>Give the input an <code>id</code>, and the label a matching <code>for</code> attribute.</details>
+<details><summary>When would you use radio buttons instead of checkboxes?</summary>When exactly one option can be chosen.</details>
+<details><summary>Why must the server check data even when the form has <code>required</code> and <code>pattern</code>?</summary>Browser checks can be bypassed easily, so they only help honest users.</details>
 </section>
 </article></main>
 <script src="assets/lessons.js"></script>

@@ -3,111 +3,154 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lesson 2 — Links, Images, Media & Semantic Layout</title>
+<title>Images, audio &amp; video</title>
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body data-slug="02-html-media-semantics">
 <main><article>
-<h1>Lesson 2 — Links, images, media &amp; semantic layout</h1>
-<p class="lede">Connect pages, embed media responsibly, and structure a page with landmarks that people and machines understand.</p>
+<h1>Images, audio &amp; video</h1>
+<p class="lede">Pages come alive with pictures, sound and video. In this lesson you'll add images properly (including the all-important <code>alt</code> text), give them captions, choose the right file format, and embed audio, video and content from other sites like maps.</p>
 
-<h2>Links</h2>
-<textarea class="code" data-lang="html">
-<a href="https://example.com" target="_blank" rel="noopener noreferrer">External</a>
-<a href="about.html">Relative file</a>
-<a href="../img/a.png">Up one folder</a>
-<a href="/blog/post-1">Root-relative</a>
-<a href="#contact">Jump to the element with id="contact"</a>
-<a href="mailto:me@example.com">Email</a>
-<a href="tel:+15551234567">Call</a>
-</textarea>
-<ul>
-<li><strong>Absolute</strong> URLs include the full address. <strong>Relative</strong> ones start from the current file.</li>
-<li>Use <code>rel="noopener"</code> with <code>target="_blank"</code>.</li>
-<li>Link text must make sense alone: "Read the docs", not "click here".</li>
-</ul>
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Add images with <code>&lt;img&gt;</code>, and write good <code>alt</code> text.</li>
+<li>Give images a size, and make them load efficiently.</li>
+<li>Add captions with <code>&lt;figure&gt;</code> and <code>&lt;figcaption&gt;</code>.</li>
+<li>Choose between JPEG, PNG, WebP, AVIF and SVG.</li>
+<li>Embed audio, video and other websites.</li>
+</ul><p class="time">About 35 minutes.</p></section>
 
 <h2>Images</h2>
-<textarea class="code" data-lang="html" data-run>
-<!-- an inline SVG data URL so this demo needs no files -->
-<img alt="A purple circle on a yellow square" width="200" height="200"
- src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='gold'/><circle cx='50' cy='50' r='30' fill='rebeccapurple'/></svg>">
-<p>Change the colors, then try removing the <code>width</code> and <code>height</code>.</p>
+<p>You met <code>&lt;img&gt;</code> briefly in the first lesson. It's an empty element: no closing tag, everything in attributes.</p>
+<textarea class="code" data-lang="html" data-run data-height="230px">
+<img src="https://picsum.photos/id/237/400/250"
+     alt="A black puppy lying on a wooden floor, looking up"
+     width="400" height="250">
 </textarea>
 <ul>
-<li><code>alt</code> is mandatory. Decorative image: <code>alt=""</code>.</li>
-<li><code>width</code> and <code>height</code> reserve space and prevent layout shift. <code>loading="lazy"</code> defers offscreen images.</li>
-<li>Formats: SVG (icons, logos), WebP/AVIF (photos), PNG (lossless), JPG (photos).</li>
+<li><code>src</code>: where the image file is. A full URL, or a path to a file in your site, like <code>images/puppy.jpg</code> (paths work exactly like links).</li>
+<li><code>alt</code>: a text description of the image (more below).</li>
+<li><code>width</code> and <code>height</code>: the image's size in pixels. With these, the browser can reserve the right space before the image downloads, so the text below doesn't jump down when it arrives.</li>
 </ul>
-<textarea class="code" data-lang="html">
-<picture>
-  <source type="image/avif" srcset="hero.avif">
-  <source type="image/webp" srcset="hero.webp">
-  <img src="hero.jpg" alt="Mountain at sunrise" width="1200" height="800">
-</picture>
+<p>(Notice the attributes are on separate lines. That's fine: HTML doesn't care about line breaks inside a tag, and long tags are easier to read this way.)</p>
 
-<img src="s.jpg" srcset="s.jpg 480w, m.jpg 960w, l.jpg 1600w"
-     sizes="(max-width: 600px) 100vw, 50vw" alt="...">
-</textarea>
-
-<h2>Audio, video, embeds</h2>
-<textarea class="code" data-lang="html">
-<video controls poster="thumb.jpg" width="640">
-  <source src="clip.mp4" type="video/mp4">
-  <track kind="captions" src="en.vtt" srclang="en" label="English">
-</video>
-<audio controls src="song.mp3"></audio>
-<iframe src="https://www.youtube.com/embed/ID" title="Video title" loading="lazy"></iframe>
-
-<figure>
-  <img src="cat.jpg" alt="Cat on keyboard">
-  <figcaption>The real author of this code.</figcaption>
-</figure>
-</textarea>
-
-<h2>Semantic layout</h2>
-<textarea class="code" data-lang="html" data-run>
-<style>
-  body{font-family:system-ui;margin:0}
-  header,footer{background:#eee;padding:.5rem 1rem}
-  nav a{margin-right:1rem}
-  aside{background:#fff6d6;padding:.5rem 1rem}
-</style>
-<header>
-  <a href="#">Logo</a>
-  <nav aria-label="Main"><a href="#">Home</a><a href="#">About</a></nav>
-</header>
-<main>
-  <article>
-    <h1>Post title</h1>
-    <section><h2>Part one</h2><p>Body text…</p></section>
-    <aside>Related links</aside>
-  </article>
-</main>
-<footer><small>&copy; 2026</small></footer>
-</textarea>
-<p>Landmarks let screen reader users jump straight to <code>main</code> or <code>nav</code>, help search engines parse structure, and make code self-documenting. Use exactly one <code>&lt;main&gt;</code> per page.</p>
+<h3>Writing good alt text</h3>
+<p>Alt text is read aloud by screen readers, shown if the image fails to load, and used by search engines. Write what a person would need to know if they couldn't see the image:</p>
 <table>
-<tr><th>Element</th><th>Use for</th></tr>
-<tr><td>header / footer</td><td>Intro or closing content of page or section</td></tr>
-<tr><td>nav</td><td>Major navigation blocks</td></tr>
-<tr><td>main</td><td>The page's unique content</td></tr>
-<tr><td>article</td><td>Self-contained piece (post, card, comment)</td></tr>
-<tr><td>section</td><td>Thematic group, normally with a heading</td></tr>
-<tr><td>aside</td><td>Tangential content</td></tr>
+<tr><th>Image</th><th>Good alt text</th></tr>
+<tr><td>A photo in a news story</td><td>Describe what's shown: <code>alt="Firefighters spraying water on a burning barn at night"</code></td></tr>
+<tr><td>A product photo</td><td>What it is, and what matters: <code>alt="Red canvas backpack with two front pockets"</code></td></tr>
+<tr><td>A logo that links home</td><td>Where it goes: <code>alt="Biscuit Industries home"</code></td></tr>
+<tr><td>A chart</td><td>The point it makes: <code>alt="Sales doubled between 2024 and 2026"</code></td></tr>
+<tr><td>Pure decoration (a swirl, a background pattern)</td><td>Empty: <code>alt=""</code>, so screen readers skip it</td></tr>
+</table>
+<p>Don't start with "Image of..." (screen readers already say it's an image), and never leave <code>alt</code> out completely: then some screen readers read out the file name, like "IMG underscore 4 0 7 1 dot JPEG".</p>
+<div class="try"><span class="label">Try it</span>Change the <code>src</code> in the example above to a broken address (add some letters to it). The browser shows your alt text in its place.</div>
+
+<h3>Loading images efficiently</h3>
+<p>Images are usually the heaviest part of a page. Two attributes help a lot:</p>
+<textarea class="code" data-lang="html">
+<!-- Images further down the page: only download when the user scrolls near them -->
+<img src="photo.jpg" alt="..." width="800" height="600" loading="lazy">
+
+<!-- The big image at the very top of the page: start downloading it straight away -->
+<img src="hero.jpg" alt="..." width="1600" height="900" fetchpriority="high">
+</textarea>
+<p>And use the right size: a photo 4000 pixels wide, shown in a 400-pixel space, downloads ten times more than it needs to. Resize images before uploading them (the free tool <strong>Squoosh</strong>, at <code>squoosh.app</code>, does this in your browser).</p>
+
+<h3>Which file format?</h3>
+<table>
+<tr><th>Format</th><th>Use for</th></tr>
+<tr><td><strong>JPEG</strong> (<code>.jpg</code>)</td><td>Photos. Small files, no transparency.</td></tr>
+<tr><td><strong>PNG</strong></td><td>Screenshots and images with sharp edges or transparency. Larger files.</td></tr>
+<tr><td><strong>WebP</strong>, <strong>AVIF</strong></td><td>Modern formats: much smaller than JPEG or PNG, with transparency. Supported by all current browsers. A good default.</td></tr>
+<tr><td><strong>SVG</strong></td><td>Logos, icons and illustrations made of shapes. They're drawn from instructions, so they're sharp at any size and usually tiny.</td></tr>
+<tr><td><strong>GIF</strong></td><td>Old animations. A short video is far smaller, so use <code>&lt;video&gt;</code> instead.</td></tr>
 </table>
 
-<section class="exercises"><h2>Exercises</h2><ol>
-<li>Build a 3-page site (index, about, contact) with a shared <code>&lt;nav&gt;</code> and working relative links.</li>
-<li>Add an image with a proper <code>alt</code>, <code>width</code>, <code>height</code> and a <code>figure</code> caption.</li>
-<li>Add an in-page table of contents that jumps to sections via <code>#id</code>.</li>
-<li>Rewrite a page built from <code>&lt;div&gt;</code>s using only semantic elements.</li>
-<li>Open DevTools → Elements → Accessibility to confirm your landmarks appear.</li>
+<h2>Captions: <code>&lt;figure&gt;</code></h2>
+<p>When an image (or a chart, or a code sample) needs a caption, wrap it in a <code>&lt;figure&gt;</code> with a <code>&lt;figcaption&gt;</code>:</p>
+<textarea class="code" data-lang="html" data-run data-height="260px">
+<figure>
+  <img src="https://picsum.photos/id/1025/360/200" alt="A pug wrapped in a blanket" width="360" height="200">
+  <figcaption>Winston, the office dog, on a cold morning.</figcaption>
+</figure>
+</textarea>
+<p>The caption is linked to the image for screen readers too. Caption and alt text do different jobs: the alt describes the picture; the caption adds information everyone sees.</p>
+
+<h2>Responsive images (a preview)</h2>
+<p>Phones don't need the same huge image as a big desktop screen. <code>srcset</code> lets you offer several sizes, and the browser picks the best one:</p>
+<textarea class="code" data-lang="html">
+<img src="cat-800.jpg"
+     srcset="cat-400.jpg 400w, cat-800.jpg 800w, cat-1600.jpg 1600w"
+     sizes="(max-width: 600px) 100vw, 600px"
+     alt="A ginger cat asleep in a cardboard box" width="800" height="533">
+</textarea>
+<p>Read it as: "here are three files and their widths; the image will be shown at the full screen width on small screens, otherwise at 600 pixels". You'll understand <code>sizes</code> fully after the responsive design lesson in Part 2. For now, it's enough to know it exists.</p>
+
+<h2>Video and audio</h2>
+<textarea class="code" data-lang="html" data-run data-height="330px">
+<video controls width="400" preload="metadata"
+       poster="https://interactive-examples.mdn.mozilla.net/media/cc0-images/flower.jpg">
+  <source src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm" type="video/webm">
+  <source src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" type="video/mp4">
+  Your browser can't play this video.
+</video>
+
+<audio controls src="https://interactive-examples.mdn.mozilla.net/media/cc0-audio/t-rex-roar.mp3"></audio>
+</textarea>
+<ul>
+<li><code>controls</code> shows the play button, volume and timeline. Without it, there's no way to play it (unless you write JavaScript).</li>
+<li>Several <code>&lt;source&gt;</code> elements offer different formats; the browser plays the first it understands. MP4 works everywhere; WebM is often smaller.</li>
+<li><code>poster</code> is an image to show before the video plays. <code>preload="metadata"</code> only downloads the video's length and size until the user presses play.</li>
+<li>The text inside is shown only by browsers that can't play video at all.</li>
+</ul>
+<div class="callout"><span class="label">Autoplay</span>Videos that start playing by themselves annoy people, and browsers block autoplay with sound. If you must (a silent background loop), use <code>autoplay muted loop playsinline</code>, and keep it short and small.</div>
+<p>For spoken content, add captions with a <code>&lt;track&gt;</code> element pointing to a subtitles file. They help deaf viewers, people watching with the sound off, and anyone in a noisy place.</p>
+
+<h2>Embedding other websites: <code>&lt;iframe&gt;</code></h2>
+<p>An <code>&lt;iframe&gt;</code> shows another web page inside yours. It's how you embed maps, YouTube videos and many other services, which give you the code to copy:</p>
+<textarea class="code" data-lang="html" data-run data-height="320px">
+<iframe
+  src="https://www.openstreetmap.org/export/embed.html?bbox=-0.13,51.50,-0.11,51.51&amp;layer=mapnik"
+  width="400" height="280"
+  title="Map of central London"
+  loading="lazy">
+</iframe>
+</textarea>
+<p>Always give an iframe a <code>title</code> (screen readers announce it), and only embed sites you trust.</p>
+
+<div class="callout mistake"><span class="label">Common mistakes</span><ul>
+<li><strong>Missing <code>alt</code></strong>, or alt text like "image" or "photo123.jpg".</li>
+<li><strong>Huge image files</strong> shown small. Resize and compress them.</li>
+<li><strong>No <code>width</code> and <code>height</code></strong>: the page jumps around while loading.</li>
+<li><strong>A wrong path</strong> in <code>src</code>: you'll see a broken image icon. Check the Network tab in DevTools for a red 404.</li>
+<li><strong>Using images of text</strong>: real text can be read, searched, translated and resized.</li>
+</ul></div>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li><code>&lt;img src alt width height&gt;</code>; alt describes the image's purpose, or is empty for decoration.</li>
+<li><code>loading="lazy"</code> for images further down; resize and compress images.</li>
+<li>JPEG/WebP/AVIF for photos, PNG for screenshots, SVG for logos and icons.</li>
+<li><code>&lt;figure&gt;</code> + <code>&lt;figcaption&gt;</code> for captions.</li>
+<li><code>&lt;video controls&gt;</code> and <code>&lt;audio controls&gt;</code> with <code>&lt;source&gt;</code>s; <code>&lt;iframe title&gt;</code> to embed other sites.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2>
+<textarea class="code" data-lang="html" data-run data-height="200px">
+<!-- Practice space -->
+
+</textarea>
+<ol>
+<li>Write alt text for: a team photo on an "About us" page; a magnifying glass icon on a search button; a decorative wavy line between sections.
+<details><summary>Show answer</summary>Something like: <code>alt="Our five team members standing outside the office"</code>; <code>alt="Search"</code> (it describes what the button does); <code>alt=""</code>.</details></li>
+<li>Make a small gallery: three images, each in a <code>&lt;figure&gt;</code> with a caption, with sizes and lazy loading.</li>
+<li>On your computer, create an <code>images</code> folder, put a photo in it, and show it on your <code>index.html</code> with a relative path. Then show the same image on a page inside a <code>blog</code> folder (remember <code>../</code>).</li>
 </ol></section>
 
-<section class="checkpoint"><h2>Checkpoint</h2>
-<details><summary>Which element: site menu? Standalone blog post? Sidebar? Image caption?</summary>nav; article; aside; figcaption inside figure.</details>
-<details><summary>Why is alt crucial?</summary>It is the only version of the image for screen reader users, search engines, and anyone whose image fails to load.</details>
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>When should alt text be empty?</summary>When the image is purely decorative and adds no information, so screen readers can skip it.</details>
+<details><summary>Why add <code>width</code> and <code>height</code> to images?</summary>So the browser can reserve the space before the image loads, and the page doesn't jump around.</details>
+<details><summary>Which format would you use for a company logo?</summary>SVG: it's sharp at every size and usually very small.</details>
 </section>
 </article></main>
 <script src="assets/lessons.js"></script>

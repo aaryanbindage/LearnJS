@@ -58,10 +58,10 @@ ORDER BY revenue DESC;
       const sets = db.exec(sql.innerText);
       const last = sets[sets.length - 1];
       if (!last) { result.textContent = "OK (no rows returned)"; return; }
-      const esc = s => String(s ?? "NULL").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+      const esc = s => String(s ?? "NULL").replace(/[&<>]/g, c => ({ "&": "&amp;amp;", "<": "&amp;lt;", ">": "&amp;gt;" }[c]));
       result.innerHTML = "<table><tr>" + last.columns.map(c => "<th>" + esc(c) + "</th>").join("") + "</tr>" +
         last.values.map(r => "<tr>" + r.map(v => "<td>" + esc(v) + "</td>").join("") + "</tr>").join("") + "</table>";
-    } catch (e) { result.innerHTML = '<div class="err">' + String(e.message).replace(/</g, "&lt;") + "</div>"; }
+    } catch (e) { result.innerHTML = '<div class="err">' + String(e.message).replace(/</g, "&amp;lt;") + "</div>"; }
     db.close();
   };
 </script>
