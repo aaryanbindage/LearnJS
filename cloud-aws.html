@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud computing with AWS</title>
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body data-slug="cloud-aws">
+<main><article>
+<h1>Cloud computing with AWS</h1>
+<p class="lede">Amazon Web Services (AWS) is the largest cloud provider: over two hundred services that companies use to run almost anything. That size makes it intimidating. This lesson gives you a map of the services a web developer actually uses, sets up your account safely, and walks you through three real deployments: a static site, a serverless TypeScript API with a database, and file uploads, with the infrastructure written in TypeScript too.</p>
+
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Understand regions, pay-as-you-go pricing, and the "shared responsibility" model.</li>
+<li>Set up an AWS account safely, with a budget alert.</li>
+<li>Know which AWS services map to the things you've already built.</li>
+<li>Host a static site on S3 and CloudFront.</li>
+<li>Build a serverless API with Lambda and DynamoDB, defined with the AWS CDK in TypeScript.</li>
+<li>Upload files directly to S3 with presigned URLs, and clean everything up.</li>
+</ul><p class="time">About 90 minutes. Requires the Docker &amp; CI/CD lesson, and the Render lesson in Part 10.</p></section>
+
+<h2>Cloud basics</h2>
+<ul>
+<li><strong>Pay for what you use</strong>: by the hour, the request, or the gigabyte. That's cheap for small projects, but a forgotten resource keeps costing money.</li>
+<li><strong>Regions</strong>: AWS has data centres around the world, grouped into regions like <code>us-east-1</code> (Virginia) or <code>eu-west-2</code> (London). Your resources live in the region you choose; pick one near your users. Each region has several separate <dfn>availability zones</dfn>, so one building failing doesn't take you down.</li>
+<li><strong>Shared responsibility</strong>: AWS secures the hardware and the services. <em>You</em> are responsible for how you configure them: who has access, what's public, and keeping secrets secret.</li>
+</ul>
+<p>Compared with Render, AWS gives you lower-level pieces. More work to assemble, but more control, often lower cost at scale, and the skills are in demand. Many companies use AWS, so you'll meet it at work.</p>
+
+<h2>Step 1: set up your account safely</h2>
+<div class="callout warn"><span class="label">Do this before anything else</span>Every year, people get large bills from a leaked access key or a forgotten server. These four steps protect you.</div>
+<ol class="steps">
+<li><strong>Create an account</strong> at <code>aws.amazon.com</code>. The email and password you sign up with are the <dfn>root user</dfn>, which can do anything, including closing the account.</li>
+<li><strong>Protect the root user with MFA</strong> (multi-factor authentication: an app on your phone, or a passkey) in the security settings. Then stop using it for day-to-day work.</li>
+<li><strong>Set a budget alert</strong>: in <em>Billing → Budgets</em>, create a monthly cost budget of a small amount (say $5) that emails you when you reach 80% of it. New accounts get free usage or credits for a period; check the current offer, and know when it ends.</li>
+<li><strong>Create an everyday user</strong> with <em>IAM Identity Center</em>: a user for yourself with administrator access, which you sign in to instead of the root user. This is also what the command-line tools will use.</li>
+</ol>
+<textarea class="code" data-lang="bash">
+# Install the AWS CLI v2 (see the AWS docs for your OS), then sign in with your Identity Center user:
+aws configure sso          # follow the prompts; name the profile "dev"
+aws sso login --profile dev
+aws sts get-caller-identity --profile dev    # "who am I?" — check it's your everyday user
+export AWS_PROFILE=dev     # use this profile for the rest of the session (PowerShell: $env:AWS_PROFILE="dev")
+</textarea>
+<div class="callout"><span class="label">Never use long-lived access keys on your laptop</span>Old tutorials create an "access key" and paste it into a file. Those keys never expire, and leaked keys (pushed to GitHub by mistake, for example) are found by bots within minutes. <code>aws sso login</code> gives you temporary credentials that expire on their own.</div>
+
+<h2>A map of the services you'll actually use</h2>
+<table>
+<tr><th>You want to…</th><th>AWS service</th><th>You've seen</th></tr>
+<tr><td>Host files and static sites</td><td><strong>S3</strong> (storage) + <strong>CloudFront</strong> (global CDN)</td><td>Static hosts</td></tr>
+<tr><td>Host a front end the easy way</td><td><strong>Amplify Hosting</strong></td><td>Netlify, Vercel</td></tr>
+<tr><td>Run code per request, without a server</td><td><strong>Lambda</strong> (functions), with a Function URL or <strong>API Gateway</strong></td><td>Server Actions, Edge Functions</td></tr>
+<tr><td>Run a Docker container</td><td><strong>ECS with Fargate</strong></td><td>Render web services</td></tr>
+<tr><td>Rent a whole virtual machine</td><td><strong>EC2</strong></td><td>—</td></tr>
+<tr><td>A SQL database</td><td><strong>RDS</strong> or <strong>Aurora</strong> (Postgres, MySQL)</td><td>Postgres, Supabase</td></tr>
+<tr><td>A NoSQL database</td><td><strong>DynamoDB</strong> (key-value and document)</td><td>MongoDB, Firestore</td></tr>
+<tr><td>User sign-up and login</td><td><strong>Cognito</strong></td><td>Supabase Auth, Firebase Auth</td></tr>
+<tr><td>Permissions</td><td><strong>IAM</strong></td><td>RLS, Security Rules</td></tr>
+<tr><td>Logs and alarms</td><td><strong>CloudWatch</strong></td><td>Render logs</td></tr>
+<tr><td>Queues, email, secrets</td><td><strong>SQS</strong>, <strong>SES</strong>, <strong>Secrets Manager</strong></td><td>—</td></tr>
+<tr><td>Domains and DNS</td><td><strong>Route 53</strong></td><td>—</td></tr>
+<tr><td>AI models</td><td><strong>Bedrock</strong></td><td>AI features lesson</td></tr>
+</table>
+<p>You don't need the other ~190 services to build excellent web apps.</p>
+
+<h2>IAM: who can do what</h2>
+<p><dfn>IAM</dfn> (Identity and Access Management) controls every action in AWS. Every request (from you, or from your Lambda function) is checked against <dfn>policies</dfn>: documents listing which actions are allowed on which resources:</p>
+<textarea class="code" data-lang="js" data-file="An IAM policy: read and write one table, nothing else">
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query"],
+    "Resource": "arn:aws:dynamodb:eu-west-2:123456789012:table/Notes"
+  }]
+}
+</textarea>
+<p>The golden rule is <dfn>least privilege</dfn>: give each person and each piece of code only the permissions it needs. Your Lambda function gets a <dfn>role</dfn> (a set of permissions for a service rather than a person), so its code never needs keys at all. Good tools (like the CDK below) write these policies for you.</p>
+
+<h2>Deployment 1: a static site on S3 + CloudFront</h2>
+<p>This is how many large sites serve their front ends. <strong>S3</strong> stores the files in a <dfn>bucket</dfn>; <strong>CloudFront</strong> serves them from hundreds of locations worldwide, over HTTPS. The bucket stays private; only CloudFront may read it.</p>
+<ol class="steps">
+<li>In the S3 console, create a bucket (names are global, so make it unique, like <code>yourname-notes-site</code>). Keep <em>Block all public access</em> on.</li>
+<li>In CloudFront, create a distribution with the bucket as its origin, and choose <strong>Origin access control</strong> so CloudFront can read the private bucket. Set the default root object to <code>index.html</code>. CloudFront offers to update the bucket's policy for you.</li>
+<li>For a single-page app, add a custom error response: for 403 and 404 errors, return <code>/index.html</code> with status 200.</li>
+<li>Upload your build, and tell CloudFront to fetch fresh copies:</li>
+</ol>
+<textarea class="code" data-lang="bash">
+npm run build
+aws s3 sync dist s3://yourname-notes-site --delete          # upload changes, remove deleted files
+aws cloudfront create-invalidation --distribution-id E123ABC --paths "/*"
+</textarea>
+<p>A few minutes later the site is live at <code>https://d1234abcd.cloudfront.net</code>. Those two commands are exactly what a GitHub Actions workflow would run on every push. (If you just want it done, <strong>Amplify Hosting</strong> does all of this for you when you connect a GitHub repository.)</p>
+
+<h2>Deployment 2: a serverless API with Lambda and DynamoDB</h2>
+<p>A <dfn>Lambda function</dfn> is a function AWS runs whenever a request arrives. There's no server to manage: AWS starts copies as needed, scales to thousands of requests, and charges per request and per millisecond. When nobody's using it, it costs nothing. The trade-off: after a quiet period, the first request waits a moment while a copy starts (a <dfn>cold start</dfn>).</p>
+<p>We'll build a notes API. The function's code:</p>
+<textarea class="code" data-lang="ts" data-file="lambda/notes.ts">
+import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { DynamoDBDocumentClient, PutCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+
+// Created once per copy of the function, and reused between requests
+const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+const TABLE = process.env.TABLE_NAME!;          // set by the infrastructure code below
+
+const NewNote = z.object({ text: z.string().trim().min(1).max(500) });
+const json = (status: number, body: unknown) => ({
+  statusCode: status,
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+export const handler: APIGatewayProxyHandlerV2 = async (event) => {
+  const method = event.requestContext.http.method;
+
+  if (method === "GET") {
+    const result = await db.send(new ScanCommand({ TableName: TABLE, Limit: 100 }));
+    return json(200, result.Items ?? []);
+  }
+
+  if (method === "POST") {
+    const parsed = NewNote.safeParse(JSON.parse(event.body ?? "{}"));
+    if (!parsed.success) return json(400, { errors: parsed.error.issues });
+    const note = { id: randomUUID(), text: parsed.data.text, createdAt: new Date().toISOString() };
+    await db.send(new PutCommand({ TableName: TABLE, Item: note }));
+    return json(201, note);
+  }
+
+  return json(405, { error: "Method not allowed" });
+};
+</textarea>
+<p>Notice there are no credentials anywhere: the AWS SDK automatically uses the function's IAM role.</p>
+
+<h3>Infrastructure as code, in TypeScript: the AWS CDK</h3>
+<p>You could click together the table, the function and its permissions in the console. But like <code>render.yaml</code>, it's far better to describe them in code. The <strong>AWS CDK</strong> lets you do that in TypeScript, with autocomplete for every option:</p>
+<textarea class="code" data-lang="bash">
+mkdir notes-api && cd notes-api
+npx aws-cdk init app --language typescript
+npm install @aws-sdk/client-dynamodb @aws-sdk/lib-dynamodb zod
+npm install -D @types/aws-lambda esbuild
+npx cdk bootstrap        # once per account and region: sets up what the CDK needs
+</textarea>
+<textarea class="code" data-lang="ts" data-file="lib/notes-api-stack.ts">
+import { Stack, StackProps, Duration, RemovalPolicy, CfnOutput } from "aws-cdk-lib";
+import { Construct } from "constructs";
+import { Table, AttributeType, BillingMode } from "aws-cdk-lib/aws-dynamodb";
+import { NodejsFunction } from "aws-cdk-lib/aws-lambda-nodejs";
+import { Runtime, FunctionUrlAuthType, HttpMethod } from "aws-cdk-lib/aws-lambda";
+
+export class NotesApiStack extends Stack {
+  constructor(scope: Construct, id: string, props?: StackProps) {
+    super(scope, id, props);
+
+    const table = new Table(this, "Notes", {
+      partitionKey: { name: "id", type: AttributeType.STRING },
+      billingMode: BillingMode.PAY_PER_REQUEST,     // pay per request: nothing when idle
+      removalPolicy: RemovalPolicy.DESTROY,         // delete the table with the stack (fine for practice!)
+    });
+
+    const fn = new NodejsFunction(this, "NotesFn", {
+      entry: "lambda/notes.ts",                     // the CDK bundles the TypeScript for you
+      runtime: Runtime.NODEJS_22_X,
+      timeout: Duration.seconds(10),
+      memorySize: 256,
+      environment: { TABLE_NAME: table.tableName },
+    });
+
+    table.grantReadWriteData(fn);                   // writes a least-privilege IAM policy
+
+    const url = fn.addFunctionUrl({                 // a public HTTPS address for the function
+      authType: FunctionUrlAuthType.NONE,
+      cors: { allowedOrigins: ["*"], allowedMethods: [HttpMethod.GET, HttpMethod.POST] },
+    });
+
+    new CfnOutput(this, "ApiUrl", { value: url.url });
+  }
+}
+</textarea>
+<textarea class="code" data-lang="bash">
+npx cdk diff        # show what would change (read this before every deploy)
+npx cdk deploy      # create or update everything; prints ApiUrl at the end
+
+curl -X POST "$API_URL" -H "content-type: application/json" -d '{"text":"Hello from Lambda"}'
+curl "$API_URL"
+</textarea>
+<p>That's a production-grade, auto-scaling API and database in about 70 lines of TypeScript. <code>grantReadWriteData</code> is the least-privilege principle in one line: the function can use this table, and nothing else. In a real app, restrict <code>allowedOrigins</code> to your site's address, and put API Gateway in front when you need authentication, rate limits or custom domains.</p>
+<div class="callout"><span class="label">About DynamoDB</span>DynamoDB is extremely fast and scales without limits, but it's not a general-purpose database: you design your keys around exactly the queries you'll run, and a <code>Scan</code> (like the one above) reads the whole table, which is fine for a demo but slow and expensive for big tables. For relational data, use RDS/Aurora Postgres, or a hosted Postgres like Supabase or Neon.</div>
+
+<h2>Deployment 3: file uploads with presigned URLs</h2>
+<p>Uploading big files through your API is slow and uses its memory. Instead, your server creates a <dfn>presigned URL</dfn>: a link that allows uploading <em>one</em> file to <em>one</em> place in S3, for a few minutes. The browser sends the file straight to S3:</p>
+<textarea class="code" data-lang="ts" data-file="Server side (Lambda or any Node API)">
+import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { randomUUID } from "node:crypto";
+
+const s3 = new S3Client({});
+
+export async function createUploadUrl(userId: string, contentType: string) {
+  if (!["image/png", "image/jpeg", "image/webp"].includes(contentType)) throw new Error("Not an image");
+  const key = `uploads/${userId}/${randomUUID()}`;
+  const url = await getSignedUrl(
+    s3,
+    new PutObjectCommand({ Bucket: process.env.BUCKET!, Key: key, ContentType: contentType }),
+    { expiresIn: 300 }                               // valid for 5 minutes
+  );
+  return { url, key };
+}
+</textarea>
+<textarea class="code" data-lang="ts" data-file="Browser side">
+async function upload(file: File) {
+  const res = await fetch("/api/upload-url", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ contentType: file.type }),
+  });
+  const { url, key } = await res.json();
+  await fetch(url, { method: "PUT", body: file, headers: { "content-type": file.type } });
+  return key;     // save this in your database
+}
+</textarea>
+<p>(The bucket needs a CORS rule that allows <code>PUT</code> from your site's address.)</p>
+
+<h2>Running containers: ECS with Fargate</h2>
+<p>If your app is a long-running server (WebSockets, a Next.js server, or anything already in a Docker image from the Docker lesson), run it on <strong>ECS with Fargate</strong>: you give AWS the image, the CPU and memory, and how many copies to run, and it runs them behind a load balancer. The CDK has a ready-made pattern for this, <code>ApplicationLoadBalancedFargateService</code>, that sets up the networking, load balancer and logs in about ten lines. Be aware that a load balancer and networking cost money every hour, even with no traffic, unlike Lambda.</p>
+
+<h2>Watching costs, and cleaning up</h2>
+<ul>
+<li>Check <em>Billing → Cost Explorer</em> after your first few days, so you know what normal looks like.</li>
+<li>Common surprise costs: NAT gateways, load balancers, idle databases, and data transfer out to the internet. Lambda, DynamoDB on-demand and S3 cost almost nothing for small projects.</li>
+<li>Delete everything from this lesson when you're done:</li>
+</ul>
+<textarea class="code" data-lang="bash">
+npx cdk destroy                                        # removes the stack: function, table, URL
+aws s3 rb s3://yourname-notes-site --force             # deletes the bucket and its files
+# and delete the CloudFront distribution in the console (disable it first)
+</textarea>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li>Protect the root user with MFA, use Identity Center and <code>aws sso login</code>, and set a budget alert first.</li>
+<li>Core services: S3 + CloudFront (static), Lambda (functions), ECS Fargate (containers), RDS/DynamoDB (data), Cognito (auth), IAM (permissions), CloudWatch (logs).</li>
+<li>IAM: least privilege; code gets a role, never keys.</li>
+<li>Lambda is pay-per-request and scales automatically, with occasional cold starts.</li>
+<li>The CDK describes infrastructure in TypeScript: <code>cdk diff</code>, <code>cdk deploy</code>, <code>cdk destroy</code>.</li>
+<li>Presigned URLs let browsers upload straight to S3, safely.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2><ol>
+<li>Set up your account safely: root MFA, a budget alert, an Identity Center user, and <code>aws sts get-caller-identity</code> working.</li>
+<li>Host your Vue or React app on S3 + CloudFront, with SPA routing working on refresh.</li>
+<li>Build and deploy the notes API with the CDK. Add a <code>DELETE</code> method using <code>DeleteCommand</code>. Does <code>grantReadWriteData</code> already allow deleting items? Look it up in the CDK docs.</li>
+<li>Point your front end at the API, and restrict CORS to your CloudFront address.</li>
+<li>Look at the function's logs in CloudWatch, then destroy everything.</li>
+</ol></section>
+
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>Why shouldn't you use the root user or long-lived access keys day to day?</summary>The root user can do anything, including closing the account, and access keys never expire. If either leaks, the damage is unlimited. Temporary SSO credentials and limited users reduce the risk.</details>
+<details><summary>How does the Lambda function get permission to use DynamoDB without any keys in its code?</summary>It runs with an IAM role. The AWS SDK automatically picks up the role's temporary credentials, and the role's policy (from <code>grantReadWriteData</code>) allows only that table.</details>
+<details><summary>When would you choose Fargate over Lambda?</summary>For long-running servers: WebSockets, steady high traffic, existing Docker images, or work that takes longer than Lambda's time limit.</details>
+</section>
+</article></main>
+<script src="assets/lessons.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>
