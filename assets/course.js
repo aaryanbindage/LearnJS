@@ -447,6 +447,14 @@ ${code}
     const pagePane = document.createElement("div"); pagePane.className = "pane page";
     pagePane.innerHTML = `<div class="pane-head"><span>${isScript ? "Page" : "Result"}</span></div>`;
     pagePane.append(frame);
+    if (!isScript && "ResizeObserver" in window) {
+      // Show the result's width, and let learners drag it narrower to try media queries
+      pagePane.classList.add("resizable");
+      pagePane.title = "Drag the bottom-right corner to resize";
+      const size = document.createElement("span"); size.className = "size";
+      pagePane.firstElementChild.append(size);
+      new ResizeObserver(() => { size.textContent = Math.round(frame.clientWidth) + "px wide · drag corner to resize"; }).observe(frame);
+    }
     const conPane = document.createElement("div"); conPane.className = "pane console-pane";
     conPane.innerHTML = `<div class="pane-head"><span>Console</span><span class="status"></span><span class="spacer"></span><button class="clear" type="button">Clear</button></div><div class="console" role="log" aria-live="polite"></div>`;
     const con = conPane.querySelector(".console"), status = conPane.querySelector(".status");

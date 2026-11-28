@@ -3,106 +3,278 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lesson 6 — Flexbox</title>
+<title>Flexbox</title>
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body data-slug="06-css-flexbox">
 <main><article>
-<h1>Lesson 6 — Flexbox</h1>
-<p class="lede">Flexbox lays items out along <strong>one axis</strong> and distributes the leftover space. It is the tool for navbars, toolbars, card rows and centering.</p>
+<h1>Flexbox: arranging things in a row</h1>
+<p class="lede">So far, boxes just stack down the page. Real designs put things side by side: a logo and a menu, three cards in a row, an icon next to some text. <em>Flexbox</em> is the CSS tool for that. It lines items up in a row (or a column), spaces them out, and lines them up, and it's how you'll build most of the small layouts on every page.</p>
 
-<h2>Play with the container</h2>
-<p>Change <code>flex-direction</code>, <code>justify-content</code>, <code>align-items</code> and <code>flex-wrap</code> and watch the boxes move.</p>
-<textarea class="code" data-lang="html" data-run>
-<style>
-  body { font-family: system-ui; margin: 8px; }
-  .row {
-    display: flex;
-    flex-direction: row;          /* row | row-reverse | column | column-reverse */
-    flex-wrap: nowrap;            /* wrap */
-    gap: 10px;
-    justify-content: flex-start;  /* flex-end | center | space-between | space-around | space-evenly */
-    align-items: stretch;         /* center | flex-start | flex-end | baseline */
-    height: 220px;
-    background: #f1eefc; padding: 10px; border-radius: 12px;
-  }
-  .row > div { background: rebeccapurple; color: #fff; padding: 10px 16px; border-radius: 8px; }
-  .row > div:nth-child(2) { font-size: 1.6rem; }
-</style>
-<div class="row"><div>1</div><div>2</div><div>3</div></div>
-</textarea>
-<div class="callout"><span class="label">Mental model</span>The <strong>main axis</strong> follows <code>flex-direction</code>; the <strong>cross axis</strong> is perpendicular. <code>justify-*</code> works on the main axis, <code>align-*</code> on the cross axis. Switch to <code>column</code> and they swap meaning visually.</div>
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Turn on Flexbox with <code>display: flex</code>.</li>
+<li>Add gaps, and space items out with <code>justify-content</code>.</li>
+<li>Line items up with <code>align-items</code>, and centre anything.</li>
+<li>Let items wrap onto new lines, and grow to fill space.</li>
+<li>Build a navigation bar, a row of cards and a page with a footer at the bottom.</li>
+</ul><p class="time">About 50 minutes. Requires: The box model.</p></section>
 
-<h2>Item properties</h2>
-<textarea class="code" data-lang="css">
+<h2>Step 1: <code>display: flex</code></h2>
+<p>Flexbox works with two kinds of box: a <dfn>flex container</dfn> (the parent), and its direct children, the <dfn>flex items</dfn>. You turn it on by setting <code>display: flex</code> on the parent:</p>
+<textarea class="code" data-lang="css" data-run data-height="110px" data-html='<div class="row"><div class="item">One</div><div class="item">Two</div><div class="item">Three</div></div>'>
+.row {
+  display: flex;               /* try deleting this line */
+  background-color: #eef;
+}
+
 .item {
-  flex: 1;              /* shorthand for grow shrink basis: 1 1 0 */
-  flex-grow: 1;         /* share leftover space */
-  flex-shrink: 0;       /* refuse to shrink */
-  flex-basis: 200px;    /* starting size before growing/shrinking */
-  align-self: flex-end;
-  order: -1;            /* visual reorder (DOM order unchanged: a11y caution) */
-  margin-left: auto;    /* push this item to the far end */
+  background-color: rebeccapurple;
+  color: white;
+  padding: 10px 16px;
 }
 </textarea>
-<p>Common values: <code>flex: 1</code> (equal share), <code>flex: none</code> (don't flex), <code>flex: 0 0 300px</code> (fixed width).</p>
+<p>The three items, which would normally stack, now sit in a row, each as wide as its content. All the other Flexbox properties tune this.</p>
 
-<h2>Classic patterns</h2>
-<h3>Navbar with a pushed-right button</h3>
-<textarea class="code" data-lang="html" data-run>
-<style>
-  body { margin: 0; font-family: system-ui; }
-  .nav { display: flex; align-items: center; gap: 1.5rem; padding: 1rem; background: #1d1b2e; color: #fff; }
-  .nav a { color: inherit; text-decoration: none; }
-  .logo { margin-right: auto; font-weight: 800; }
-  .cta { background: #7c5cff; padding: .5rem 1rem; border-radius: 8px; }
-</style>
-<nav class="nav"><a class="logo" href="#">Logo</a><a href="#">Home</a><a href="#">About</a><a class="cta" href="#">Sign up</a></nav>
+<h2>Step 2: gaps</h2>
+<p><code>gap</code> puts space <em>between</em> the items (not at the edges). It's much easier than margins:</p>
+<textarea class="code" data-lang="css" data-run data-height="110px" data-html='<div class="row"><div class="item">One</div><div class="item">Two</div><div class="item">Three</div></div>'>
+.row {
+  display: flex;
+  gap: 12px;                   /* try 0, 4px, 2rem */
+  background-color: #eef;
+}
+
+.item { background-color: rebeccapurple; color: white; padding: 10px 16px; }
 </textarea>
 
-<h3>Wrapping cards that grow</h3>
-<textarea class="code" data-lang="html" data-run>
-<style>
-  body { font-family: system-ui; margin: 8px; }
-  .cards { display: flex; flex-wrap: wrap; gap: 1rem; }
-  .cards > * { flex: 1 1 200px; background: #eee; padding: 1rem; border-radius: 10px;
-    display: flex; flex-direction: column; }
-  .btn { margin-top: auto; }   /* every button sits at the bottom */
-</style>
-<div class="cards">
-  <div><h3>Short</h3><p>Hi.</p><button class="btn">Buy</button></div>
-  <div><h3>Longer</h3><p>This card has a lot more text than the others so it is taller.</p><button class="btn">Buy</button></div>
-  <div><h3>Medium</h3><p>Some text here.</p><button class="btn">Buy</button></div>
-</div>
+<h2>Step 3: spacing along the row, <code>justify-content</code></h2>
+<p>When there's spare room in the row, <code>justify-content</code> decides where it goes. Try each value in the comment:</p>
+<textarea class="code" data-lang="css" data-run data-height="110px" data-html='<div class="row"><div class="item">One</div><div class="item">Two</div><div class="item">Three</div></div>'>
+.row {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  /* flex-start | center | flex-end | space-between | space-around | space-evenly */
+  background-color: #eef;
+}
+
+.item { background-color: rebeccapurple; color: white; padding: 10px 16px; }
 </textarea>
+<table>
+<tr><th>Value</th><th>Items are...</th></tr>
+<tr><td><code>flex-start</code> (default)</td><td>Bunched at the start</td></tr>
+<tr><td><code>center</code></td><td>Bunched in the middle</td></tr>
+<tr><td><code>flex-end</code></td><td>Bunched at the end</td></tr>
+<tr><td><code>space-between</code></td><td>Spread out: first at the start, last at the end, equal space between</td></tr>
+<tr><td><code>space-evenly</code></td><td>Equal space between and around every item</td></tr>
+</table>
 
-<h3>Centering and sticky footer</h3>
-<textarea class="code" data-lang="css">
-.center { display: flex; justify-content: center; align-items: center; min-height: 100dvh; }
+<h2>Step 4: lining up across the row, <code>align-items</code></h2>
+<p>When items have different heights, <code>align-items</code> decides how they line up from top to bottom:</p>
+<textarea class="code" data-lang="css" data-run data-height="150px" data-html='<div class="row"><div class="item">Short</div><div class="item tall">A taller<br>item<br>here</div><div class="item big">Big</div></div>'>
+.row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  /* stretch (default) | flex-start | center | flex-end | baseline */
+  background-color: #eef;
+}
 
-body { min-height: 100dvh; display: flex; flex-direction: column; }
-main { flex: 1; }          /* footer is pushed to the bottom */
+.item { background-color: rebeccapurple; color: white; padding: 10px 16px; }
+.big { font-size: 2rem; }
 </textarea>
+<p>The default, <code>stretch</code>, makes every item as tall as the tallest. <code>center</code> is the one you'll use most: an icon lined up with its text, a logo lined up with menu links. <code>baseline</code> lines up the bottoms of the text, which looks neat when font sizes differ.</p>
 
-<h2>Gotchas</h2>
+<h3>The two directions</h3>
+<p>That's the key idea of Flexbox. It has a <dfn>main axis</dfn> (the direction the items flow: along the row) and a <dfn>cross axis</dfn> (at right angles: up and down).</p>
 <ul>
-<li>Flex items default to <code>min-width: auto</code>, so long text can overflow. Add <code>min-width: 0</code>.</li>
-<li>Margins don't collapse in flex containers.</li>
-<li><code>flex-basis</code> beats <code>width</code> on the main axis.</li>
-<li><code>order</code> changes visual order only. Keyboard and screen-reader order stay the same.</li>
+<li><code>justify-content</code> works along the <strong>main</strong> axis.</li>
+<li><code>align-items</code> works along the <strong>cross</strong> axis.</li>
 </ul>
 
-<section class="exercises"><h2>Exercises</h2><ol>
-<li>Build the navbar; stack the links vertically below 600px (use a media query, covered in “<a href="08-css-responsive.html">Positioning, responsive design &amp; variables</a>”).</li>
-<li>Create a 3-column pricing layout where the middle card is larger and all buttons align at the bottom.</li>
-<li>Build the holy-grail layout: header, footer, and a middle row with sidebar and content.</li>
-<li>Play <strong>Flexbox Froggy</strong> and <strong>Flexbox Zombies</strong>.</li>
-<li>Toggle <code>flex-direction</code> in DevTools and explain how <code>justify-content</code> changes direction.</li>
+<h3>Centring anything</h3>
+<p>Put the two together, and you can centre something both ways: a job that used to be famously hard in CSS.</p>
+<textarea class="code" data-lang="css" data-run data-height="220px" data-html='<div class="stage"><div class="message">Perfectly centred</div></div>'>
+.stage {
+  display: flex;
+  justify-content: center;     /* centre along the row */
+  align-items: center;         /* centre up and down */
+  height: 200px;
+  background-color: #eef;
+}
+
+.message { background-color: tomato; color: white; padding: 16px; border-radius: 8px; }
+</textarea>
+
+<h2>Step 5: columns, <code>flex-direction</code></h2>
+<p><code>flex-direction: column</code> turns the row into a column. That swaps the axes: now <code>justify-content</code> works up and down, and <code>align-items</code> works left and right.</p>
+<textarea class="code" data-lang="css" data-run data-height="220px" data-html='<div class="col"><div class="item">One</div><div class="item">Two</div><div class="item">Three</div></div>'>
+.col {
+  display: flex;
+  flex-direction: column;      /* row (default) | column */
+  gap: 8px;
+  align-items: flex-start;     /* try center, or stretch */
+  background-color: #eef;
+  padding: 8px;
+}
+
+.item { background-color: rebeccapurple; color: white; padding: 10px 16px; }
+</textarea>
+<p>Why use a flex column instead of normal stacking? For <code>gap</code>, for alignment, and for the "grow" trick below.</p>
+
+<h2>Step 6: wrapping</h2>
+<p>By default, all the items squeeze onto one line, however many there are. <code>flex-wrap: wrap</code> lets them move onto new lines when they run out of room. Make the result area narrower (drag the bottom-right corner of the result) and watch:</p>
+<textarea class="code" data-lang="css" data-run data-height="170px" data-html='<div class="tags"><span>HTML</span><span>CSS</span><span>JavaScript</span><span>TypeScript</span><span>React</span><span>Vue</span><span>Node.js</span><span>Accessibility</span><span>Design</span></div>'>
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tags span {
+  background-color: #e0f2fe;
+  color: #075985;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+</textarea>
+
+<h2>Step 7: growing and shrinking</h2>
+<p>So far, items are only as big as their content. The <code>flex</code> property on an <em>item</em> controls how it shares the space. The most useful value is <code>flex: 1</code>, "take a share of the spare room":</p>
+<textarea class="code" data-lang="css" data-run data-height="170px" data-html='<div class="row"><div class="item">Fixed</div><div class="item grow">I grow to fill the space</div><div class="item">Fixed</div></div><form class="search"><input aria-label="Search" placeholder="Search…"><button>Go</button></form>'>
+.row { display: flex; gap: 8px; margin-bottom: 16px; }
+.item { background-color: rebeccapurple; color: white; padding: 10px 16px; }
+
+.grow { flex: 1; }           /* takes all the leftover room */
+
+/* A real use: a search box that fills the row, with its button beside it */
+.search { display: flex; gap: 8px; }
+.search input { flex: 1; padding: 8px; font: inherit; }
+</textarea>
+<p>Give several items <code>flex: 1</code> and they share the space equally. <code>flex: 2</code> takes twice the share of a <code>flex: 1</code> item.</p>
+
+<h3>The full version: <code>flex: grow shrink basis</code></h3>
+<p><code>flex</code> is a shorthand for three numbers. You'll most often see this form, especially for cards:</p>
+<textarea class="code" data-lang="css">
+flex: 1 1 200px;
+/*    │ │ └─ basis: start at 200px wide
+      │ └─── shrink: may get smaller than that if needed (1 = yes)
+      └───── grow: may get bigger to fill spare room (1 = yes) */
+</textarea>
+<p>Combined with <code>flex-wrap: wrap</code>, it makes rows of cards that fit as many as possible per row, then wrap, with no media queries at all. You'll see it in the patterns below.</p>
+
+<h2>Step 8: pushing one item away</h2>
+<p>A margin of <code>auto</code> in a flex container eats all the spare space on that side. So <code>margin-left: auto</code> on an item pushes it (and everything after it) to the far end. It's the classic trick for a navigation bar:</p>
+<textarea class="code" data-lang="css" data-run data-height="100px" data-html='<nav class="nav"><a class="logo" href="#">Biscuit</a><a href="#">Menu</a><a href="#">About</a><a class="cta" href="#">Order now</a></nav>'>
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1rem;
+  background-color: #1f2937;
+}
+.nav a { color: white; text-decoration: none; }
+
+.logo { margin-right: auto; font-weight: bold; font-size: 1.25rem; }   /* push the rest right */
+.cta { background-color: #f59e0b; color: #1f2937; padding: 0.5rem 1rem; border-radius: 6px; }
+</textarea>
+
+<h2>Three patterns you'll use all the time</h2>
+<h3>1. Cards in a row, with buttons lined up at the bottom</h3>
+<textarea class="code" data-lang="css" data-run data-height="300px" data-html='<div class="cards"><article class="card"><h3>Sourdough</h3><p>Three days in the making.</p><a class="btn" href="#">Order</a></article><article class="card"><h3>Cinnamon buns</h3><p>Sticky, warm, and usually gone by ten in the morning, so come early if you want one.</p><a class="btn" href="#">Order</a></article><article class="card"><h3>Croissants</h3><p>Buttery and flaky.</p><a class="btn" href="#">Order</a></article></div>'>
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.card {
+  flex: 1 1 200px;              /* at least ~200px, share the rest, wrap when needed */
+  display: flex;                /* the card is ALSO a flex container: a column */
+  flex-direction: column;
+  padding: 1rem;
+  background-color: #fef3c7;
+  border-radius: 10px;
+}
+
+.card .btn {
+  margin-top: auto;             /* push the button to the bottom of the card */
+  align-self: flex-start;       /* and don't stretch it across */
+  background-color: #92400e; color: white; padding: 0.4em 1em; border-radius: 6px; text-decoration: none;
+}
+</textarea>
+<p>Notice the card is a flex item (in the row) <em>and</em> a flex container (for its own contents). Nesting flex containers like this is completely normal. <code>align-self</code> is <code>align-items</code> for one item.</p>
+
+<h3>2. A media object: picture beside text</h3>
+<textarea class="code" data-lang="css" data-run data-height="140px" data-html='<div class="media"><img src="https://picsum.photos/id/64/64/64" alt="" width="64" height="64"><div><strong>Sam Baker</strong><p>Loved the sourdough! Will definitely be back next weekend.</p></div></div>'>
+.media {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.media img { border-radius: 50%; flex-shrink: 0; }   /* never squash the picture */
+.media p { margin: 4px 0 0; }
+</textarea>
+
+<h3>3. A footer that stays at the bottom</h3>
+<p>On a page with little content, the footer floats up the middle of the screen. A flex column on <code>body</code>, with the main content set to grow, keeps it at the bottom:</p>
+<textarea class="code" data-lang="css" data-file="styles.css">
+body {
+  min-height: 100vh;          /* at least the height of the window */
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+main {
+  flex: 1;                    /* main takes all the spare height, pushing the footer down */
+}
+</textarea>
+
+<div class="callout mistake"><span class="label">Common mistakes</span><ul>
+<li><strong>Putting <code>display: flex</code> on the items</strong> instead of their parent.</li>
+<li><strong>Expecting grandchildren to be flex items</strong>: only direct children are.</li>
+<li><strong>Mixing up the axes</strong> after switching to <code>column</code>: <code>justify-content</code> then works vertically.</li>
+<li><strong>Centring vertically with no height</strong>: the container is only as tall as its content, so there's nothing to centre in. Give it a height (or <code>min-height</code>).</li>
+<li><strong>Long words overflowing a flex item</strong>: add <code>min-width: 0</code> to the item.</li>
+</ul></div>
+
+<div class="callout tip"><span class="label">Practise with games</span><strong>Flexbox Froggy</strong> (<code>flexboxfroggy.com</code>) teaches these properties in 24 quick levels. It's genuinely fun, and great practice for this lesson. In DevTools, a <code>flex</code> badge next to an element opens a visual editor for its Flexbox settings.</div>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li><code>display: flex</code> on the parent; its direct children become flex items in a row.</li>
+<li><code>gap</code> for space between items.</li>
+<li><code>justify-content</code>: along the main axis. <code>align-items</code>: across it. Both <code>center</code> = centred.</li>
+<li><code>flex-direction: column</code> swaps the axes; <code>flex-wrap: wrap</code> allows new lines.</li>
+<li><code>flex: 1</code> grows to fill space; <code>flex: 1 1 200px</code> for wrapping cards.</li>
+<li><code>margin-left: auto</code> pushes an item to the end; <code>margin-top: auto</code> to the bottom in a column.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2>
+<textarea class="code" data-lang="css" data-run data-height="300px" data-html='<header class="site-header"><a class="logo" href="#">My Site</a><nav><ul class="menu"><li><a href="#">Home</a></li><li><a href="#">Projects</a></li><li><a href="#">Contact</a></li></ul></nav></header><section class="features"><div class="feature">Fast</div><div class="feature">Friendly</div><div class="feature">Free</div></section>'>
+/* Practice space */
+
+</textarea>
+<ol>
+<li>Make the header a row, with the logo on the left and the menu on the right, lined up vertically.</li>
+<li>Make the menu list a row, with no bullets and a gap between the links.</li>
+<li>Make the three features equal-width boxes that wrap on narrow screens.
+<details><summary>Show an answer</summary><textarea class="code" data-lang="css" data-run data-height="300px" data-html='<header class="site-header"><a class="logo" href="#">My Site</a><nav><ul class="menu"><li><a href="#">Home</a></li><li><a href="#">Projects</a></li><li><a href="#">Contact</a></li></ul></nav></header><section class="features"><div class="feature">Fast</div><div class="feature">Friendly</div><div class="feature">Free</div></section>'>
+.site-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem; background-color: #f3f4f6; }
+.menu { display: flex; gap: 1rem; list-style: none; margin: 0; padding: 0; }
+.features { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; }
+.feature { flex: 1 1 150px; padding: 2rem; text-align: center; background-color: #dbeafe; border-radius: 8px; }
+</textarea></details></li>
+<li>Play Flexbox Froggy to the end.</li>
+<li>On your own site, turn your header into a flex row like exercise 1, and make the footer stay at the bottom.</li>
 </ol></section>
 
-<section class="checkpoint"><h2>Checkpoint</h2>
-<details><summary>What does flex: 1 1 250px mean?</summary>The item may grow (1) and shrink (1) from a starting size of 250px, so it fills available space but wraps when it can't fit.</details>
-<details><summary>A long word overflows a flex child. Fix?</summary>Set <code>min-width: 0</code> on the child and use <code>overflow-wrap: anywhere</code> or <code>overflow: hidden; text-overflow: ellipsis</code>.</details>
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>Which element gets <code>display: flex</code>: the parent or the children?</summary>The parent. Its direct children become flex items.</details>
+<details><summary>How do you centre a box both horizontally and vertically in its container?</summary>On the container: <code>display: flex; justify-content: center; align-items: center;</code>, and give the container a height.</details>
+<details><summary>What does <code>flex: 1 1 250px</code> mean?</summary>Start at 250px wide, grow to fill spare room, and shrink if needed. With wrapping, it makes rows of cards that adapt to the width.</details>
+<details><summary>How do you push the last item in a navigation bar to the right?</summary>Give it (or the item before the group) <code>margin-left: auto</code>, or give the logo <code>margin-right: auto</code>.</details>
 </section>
 </article></main>
 <script src="assets/lessons.js"></script>

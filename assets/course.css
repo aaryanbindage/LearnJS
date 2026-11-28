@@ -117,6 +117,9 @@ summary { cursor: pointer; font-weight: 600; }
 .pane-head button { font: 600 11.5px var(--font); color: #a9a6c2; background: none; border: 1px solid #34324a; border-radius: 6px; padding: 2px 9px; cursor: pointer; letter-spacing: 0; text-transform: none; }
 .pane-head button:hover { color: #fff; border-color: #4a4766; }
 .pane.page iframe { display: block; width: 100%; height: 260px; border: 0; background: #fff; }
+/* HTML/CSS results can be resized (drag the bottom-right corner) to test responsive layouts */
+.pane.page.resizable { resize: horizontal; overflow: hidden; min-width: 220px; max-width: 100%; background: #1a1923; }
+.pane.page .size { margin-left: auto; letter-spacing: 0; text-transform: none; font-weight: 600; }
 .pane.page + .console-pane { border-top: 1px solid #2a2838; }
 iframe.hidden-frame { display: none; }
 .console { max-height: 340px; overflow: auto; padding: 6px 0; font: 13.5px/1.55 var(--mono); color: #e8e6f2; background: #121118; }

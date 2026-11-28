@@ -3,102 +3,213 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lesson 9 — Transforms, Transitions, Animations & Modern CSS</title>
+<title>Shadows, transitions &amp; animation</title>
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body data-slug="09-css-motion">
 <main><article>
-<h1>Lesson 9 — Transforms, transitions, animations &amp; modern CSS</h1>
-<p class="lede">Add motion that guides attention without hurting performance or accessibility, then tour the newest CSS features.</p>
+<h1>Finishing touches: shadows, transitions &amp; animation</h1>
+<p class="lede">Your pages can now be laid out on any screen. This lesson adds polish: shadows and gradients for depth, smooth transitions when things change, transforms to move and scale things, and keyframe animations. Used with care, they make a site feel friendly and responsive. You'll also learn to respect people who prefer less motion.</p>
 
-<h2>Transforms</h2>
-<textarea class="code" data-lang="html" data-run>
-<style>
-  body { font-family: system-ui; display: grid; place-items: center; min-height: 90vh; margin: 0; perspective: 600px; }
-  .box { width: 120px; height: 120px; background: linear-gradient(135deg, #7c5cff, #e0457b); border-radius: 16px;
-         transform: translateX(0) rotate(0) scale(1);
-         transition: transform .6s cubic-bezier(.2,.8,.2,1); }
-  .box:hover { transform: translateY(-20px) rotate(15deg) scale(1.2); }
-  .flip:hover { transform: rotateY(180deg); }
-</style>
-<div class="box"></div>
-<p>Hover the box. Try adding <code>rotateY(180deg)</code> or <code>skew(10deg)</code>.</p>
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Add depth with <code>box-shadow</code>, and colour with gradients.</li>
+<li>Animate changes smoothly with <code>transition</code>.</li>
+<li>Move, scale and rotate elements with <code>transform</code>.</li>
+<li>Create animations with <code>@keyframes</code>.</li>
+<li>Keep motion accessible and fast.</li>
+</ul><p class="time">About 40 minutes. Requires: Responsive design.</p></section>
+
+<h2>Shadows</h2>
+<textarea class="code" data-lang="css" data-run data-height="190px" data-html='<div class="row"><div class="card soft">Soft</div><div class="card lifted">Lifted</div><div class="card hard">Hard</div></div>'>
+body { background-color: #f3f4f6; }
+.row { display: flex; flex-wrap: wrap; gap: 24px; padding: 16px; }
+.card { background-color: white; padding: 32px; border-radius: 10px; }
+
+.soft   { box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
+.lifted { box-shadow: 0 10px 25px rgb(0 0 0 / 0.15); }
+.hard   { box-shadow: 6px 6px 0 #111; border: 2px solid #111; }
+/*                    x   y   blur  colour */
 </textarea>
-<p>Functions: <code>translate() rotate() scale() skew()</code> and 3D variants (<code>translateZ</code>, <code>rotateX</code>, with <code>perspective</code>). Newer individual properties: <code>translate</code>, <code>rotate</code>, <code>scale</code>. Set <code>transform-origin</code> to pivot elsewhere.</p>
-<div class="callout"><span class="label">Performance</span>Animate <strong><code>transform</code></strong> and <strong><code>opacity</code></strong>. They run on the GPU compositor. Animating <code>width</code>, <code>top</code> or <code>margin</code> forces layout every frame and janks.</div>
+<p><code>box-shadow</code> takes a horizontal offset, a vertical offset, a blur, and a colour. Realistic shadows are soft, see-through and offset downwards, as if lit from above. A bigger offset and blur makes something look higher off the page. (For text, there's <code>text-shadow</code>, with the same values.)</p>
 
-<h2>Transitions</h2>
-<textarea class="code" data-lang="css">
+<h2>Gradients</h2>
+<textarea class="code" data-lang="css" data-run data-height="190px" data-html='<div class="row"><div class="g a">Linear</div><div class="g b">Diagonal</div><div class="g c">Radial</div></div>'>
+.row { display: flex; flex-wrap: wrap; gap: 12px; }
+.g { width: 140px; height: 140px; border-radius: 12px; color: white; font-weight: bold; display: grid; place-items: center; }
+
+.a { background: linear-gradient(#f59e0b, #dc2626); }               /* top to bottom */
+.b { background: linear-gradient(135deg, #7c3aed, #06b6d4); }       /* at an angle */
+.c { background: radial-gradient(circle, #fde047, #ea580c); }        /* from the centre */
+</textarea>
+<p>Gradients are images, so they go in <code>background</code> (or <code>background-image</code>), not <code>background-color</code>. Keep text on gradients readable: check the contrast at both ends.</p>
+
+<h2>Transitions: smooth changes</h2>
+<p>When a style changes (for example, on <code>:hover</code>), it normally snaps instantly. A <dfn>transition</dfn> animates the change. Hover over both buttons:</p>
+<textarea class="code" data-lang="css" data-run data-height="120px" data-html='<button class="btn snap">Snaps</button> <button class="btn smooth">Smooth</button>'>
 .btn {
-  background: #7c5cff;
-  transition: background .2s ease, transform .2s ease;   /* property duration timing-function [delay] */
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  background-color: royalblue;
+  color: white;
+  font: inherit;
 }
-.btn:hover { background: #5b3df5; transform: translateY(-2px); }
-.btn:active { transform: translateY(0); }
+.btn:hover { background-color: crimson; }
+
+.smooth {
+  transition: background-color 0.3s ease;
+  /*          property         time  easing */
+}
 </textarea>
-<p>A transition animates between two states when a property changes. It needs a start value and an end value (so <code>height: auto</code> doesn't animate; use grid-row trick or <code>interpolate-size: allow-keywords</code> in new browsers).</p>
+<p>The <code>transition</code> goes on the normal state (not the <code>:hover</code> rule), so the change animates both ways: on hover and back again.</p>
+<ul>
+<li><strong>Property</strong>: what to animate. Separate several with commas: <code>transition: background-color 0.3s, transform 0.3s;</code>.</li>
+<li><strong>Duration</strong>: <code>0.3s</code> (seconds) or <code>200ms</code> (milliseconds). Interface changes feel best between 150ms and 300ms. Slower feels sluggish.</li>
+<li><strong>Easing</strong>: how the speed changes. <code>ease</code> (the default) and <code>ease-out</code> feel natural; <code>linear</code> can feel mechanical.</li>
+</ul>
+
+<h2>Transforms: move, scale, rotate</h2>
+<p><code>transform</code> changes how an element is drawn, without affecting the layout around it. Try each line:</p>
+<textarea class="code" data-lang="css" data-run data-height="180px" data-html='<div class="stage"><div class="box">Box</div></div>'>
+.stage { padding: 40px; }
+.box { width: 80px; height: 80px; background-color: seagreen; color: white; display: grid; place-items: center; border-radius: 8px; }
+
+.box {
+  transform: rotate(15deg);
+  /* translate(30px, 10px)   move right 30px, down 10px
+     scale(1.5)              150% of the size
+     rotate(45deg)           turn
+     translate(20px) rotate(10deg)   several at once */
+}
+</textarea>
+<p>Transforms and transitions together make classic hover effects:</p>
+<textarea class="code" data-lang="css" data-run data-height="230px" data-html='<div class="row"><article class="card">Hover me</article><article class="card">And me</article></div><p><a class="arrow" href="#">Read more <span>→</span></a></p>'>
+body { background-color: #f3f4f6; }
+.row { display: flex; gap: 16px; padding: 16px; }
+
+.card {
+  background-color: white;
+  padding: 32px;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+  transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
+}
+.card:hover {
+  transform: translateY(-4px);                    /* lift up */
+  box-shadow: 0 12px 24px rgb(0 0 0 / 0.15);      /* and the shadow grows */
+}
+
+.arrow span { display: inline-block; transition: transform 0.2s; }
+.arrow:hover span { transform: translateX(4px); }
+</textarea>
+<div class="callout tip"><span class="label">Animate transform and opacity</span>Browsers can animate <code>transform</code> and <code>opacity</code> very smoothly, because they don't change the layout. Animating <code>width</code>, <code>height</code>, <code>top</code> or <code>margin</code> makes the browser recalculate the whole layout on every frame, which can stutter, especially on phones. To make something grow, use <code>scale()</code>; to move it, use <code>translate()</code>.</div>
 
 <h2>Keyframe animations</h2>
-<textarea class="code" data-lang="html" data-run>
-<style>
-  body { font-family: system-ui; display: grid; place-items: center; min-height: 90vh; margin: 0; background: #16151d; }
-  .dot { width: 40px; height: 40px; border-radius: 50%; background: #ffcf44;
-         animation: bounce 1s cubic-bezier(.3,0,.7,1) infinite alternate; }
-  @keyframes bounce {
-    from { transform: translateY(-60px) scaleY(1); }
-    90%  { transform: translateY(40px) scaleY(1); }
-    to   { transform: translateY(40px) scaleY(.6); }
+<p>Transitions animate from one state to another when something changes. For an animation that runs by itself, or has several steps, use <code>@keyframes</code>:</p>
+<textarea class="code" data-lang="css" data-run data-height="200px" data-html='<div class="row"><div class="spinner" role="status" aria-label="Loading"></div><div class="pulse">New!</div><p class="fade-in">I faded in.</p></div>'>
+.row { display: flex; align-items: center; gap: 32px; padding: 24px; }
+
+/* 1. Describe the animation's steps, and give it a name */
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.15); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* 2. Use it: name, duration, easing, and how many times */
+.spinner {
+  width: 40px; height: 40px; border-radius: 50%;
+  border: 4px solid #ddd; border-top-color: royalblue;
+  animation: spin 1s linear infinite;
+}
+.pulse {
+  background-color: crimson; color: white; padding: 6px 12px; border-radius: 999px;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+.fade-in { animation: fade-in 0.6s ease-out; }
+</textarea>
+<ul>
+<li><code>@keyframes name</code> lists the steps: <code>from</code> and <code>to</code>, or percentages for more steps.</li>
+<li>The <code>animation</code> property plays it: name, duration, easing, and optionally a count (<code>infinite</code>, or a number like <code>3</code>).</li>
+<li>Edit the code, and the animation restarts from the beginning.</li>
+</ul>
+
+<h2>Motion and accessibility</h2>
+<p>For some people, motion on screen causes dizziness, nausea or headaches (for example, people with vestibular disorders), and it can be distracting for people with attention difficulties. Operating systems have a "reduce motion" setting, and CSS can read it:</p>
+<textarea class="code" data-lang="css" data-file="styles.css (at the end)">
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
-  .dot:nth-child(2) { animation-delay: .15s; } .dot:nth-child(3) { animation-delay: .3s; }
-  .wrap { display: flex; gap: 14px; }
-  @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
-</style>
-<div class="wrap"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+}
 </textarea>
-<p>Key properties: <code>animation-name, -duration, -timing-function, -delay, -iteration-count, -direction (alternate), -fill-mode (forwards), -play-state</code>. Respect <code>prefers-reduced-motion</code>.</p>
+<p>This is the one place where <code>!important</code> is the right tool: it must override every animation on the page. Add it to every site you build. Other good habits:</p>
+<ul>
+<li>Keep motion small and purposeful: to show what changed, or that something is happening.</li>
+<li>Avoid big movements, spinning, parallax and anything flashing. Content must never flash more than three times a second.</li>
+<li>Anything that moves for more than five seconds needs a way to pause it.</li>
+</ul>
 
-<h2>Modern CSS you should know</h2>
+<h2>Smooth scrolling</h2>
+<p>One more nice touch: links to <code>#id</code>s on the same page normally jump instantly. This makes them scroll smoothly (and the reduced-motion rule above turns it off for people who prefer that):</p>
 <textarea class="code" data-lang="css">
-/* Nesting */
-.card { padding: 1rem; &:hover { box-shadow: 0 8px 24px #0003; } .title { font-weight: 700; } }
-
-/* Parent selector */
-.field:has(input:invalid) { color: crimson; }
-
-/* Better color mixing */
-background: color-mix(in oklch, var(--brand) 20%, white);
-
-/* Cascade layers: control priority regardless of specificity */
-@layer reset, base, components, utilities;
-@layer components { .btn { padding: .6em 1.2em; } }
-
-/* Scroll-driven animations */
-.progress { animation: grow linear; animation-timeline: scroll(); }
-@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-
-/* Snap scrolling */
-.carousel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
-.carousel > * { flex: 0 0 80%; scroll-snap-align: center; }
-
-/* Misc */
-.thumb { aspect-ratio: 1; object-fit: cover; }
-.dialog::backdrop { background: #0008; }
-html { accent-color: #7c5cff; scroll-behavior: smooth; }
-@view-transition { navigation: auto; }
+html { scroll-behavior: smooth; }
 </textarea>
 
-<section class="exercises"><h2>Exercises</h2><ol>
-<li>Build a button with hover, active and focus-visible states that all transition smoothly.</li>
-<li>Create a loading spinner using only CSS keyframes (a bordered circle rotating).</li>
-<li>Build a 3D flip card (front and back faces with <code>backface-visibility: hidden</code>).</li>
-<li>Build a horizontal scroll-snap carousel.</li>
-<li>Animate an accordion open and closed (hint: <code>grid-template-rows: 0fr → 1fr</code>).</li>
-<li>Audit your animations in DevTools → Performance and make sure only transform/opacity animate.</li>
+<div class="callout mistake"><span class="label">Common mistakes</span><ul>
+<li><strong>Putting the <code>transition</code> on <code>:hover</code></strong>: it then only animates one way.</li>
+<li><strong><code>transition: all</code></strong>: it animates things you didn't mean to (and can be slow). Name the properties.</li>
+<li><strong>Animations that are too slow or too big.</strong></li>
+<li><strong>Animating layout properties</strong> (<code>width</code>, <code>top</code>) instead of <code>transform</code>.</li>
+<li><strong>Ignoring <code>prefers-reduced-motion</code>.</strong></li>
+</ul></div>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li><code>box-shadow: x y blur colour</code>; gradients with <code>linear-gradient()</code> and <code>radial-gradient()</code> in <code>background</code>.</li>
+<li><code>transition: property duration easing</code> on the normal state; 150–300ms for interface changes.</li>
+<li><code>transform</code>: <code>translate()</code>, <code>scale()</code>, <code>rotate()</code>; animate <code>transform</code> and <code>opacity</code> for smoothness.</li>
+<li><code>@keyframes name { from {} to {} }</code> + <code>animation: name 1s ease infinite</code>.</li>
+<li>Always include the <code>prefers-reduced-motion</code> rule.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2>
+<textarea class="code" data-lang="css" data-run data-height="260px" data-html='<div class="row"><button class="btn">Subscribe</button><article class="card"><h3>Project</h3><p>A short description.</p></article><span class="dot" aria-label="Live"></span></div>'>
+/* Practice space */
+.row { display: flex; align-items: center; gap: 24px; padding: 24px; background-color: #f3f4f6; }
+
+</textarea>
+<ol>
+<li>Style the button, and make it darken smoothly and grow slightly (<code>scale(1.05)</code>) on hover.</li>
+<li>Make the card lift up with a growing shadow on hover.</li>
+<li>Turn the <code>.dot</code> into a 12px red circle that pulses forever.
+<details><summary>Show an answer</summary><textarea class="code" data-lang="css" data-run data-height="260px" data-html='<div class="row"><button class="btn">Subscribe</button><article class="card"><h3>Project</h3><p>A short description.</p></article><span class="dot" aria-label="Live"></span></div>'>
+.row { display: flex; align-items: center; gap: 24px; padding: 24px; background-color: #f3f4f6; }
+.btn { padding: 12px 20px; border: none; border-radius: 8px; background-color: #2563eb; color: white; font: inherit; transition: background-color 0.2s, transform 0.2s; }
+.btn:hover { background-color: #1e40af; transform: scale(1.05); }
+.card { background-color: white; padding: 16px 24px; border-radius: 10px; box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); transition: transform 0.2s ease-out, box-shadow 0.2s ease-out; }
+.card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px rgb(0 0 0 / 0.15); }
+@keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.4); opacity: 0.6; } }
+.dot { width: 12px; height: 12px; border-radius: 50%; background-color: red; animation: pulse 1.2s ease-in-out infinite; }
+</textarea></details></li>
+<li>Add the reduced-motion rule and smooth scrolling to your own site. Turn on "reduce motion" in your system settings (on Windows: Settings → Accessibility → Visual effects → Animation effects off) and check your animations stop.</li>
 </ol></section>
 
-<section class="checkpoint"><h2>Checkpoint</h2>
-<details><summary>Why animate transform instead of left?</summary>transform and opacity are handled by the compositor without re-running layout or paint, so they stay at 60fps.</details>
-<details><summary>When should animations be disabled?</summary>When the user sets prefers-reduced-motion: reduce. Remove or tone down large movements.</details>
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>Why put <code>transition</code> on the normal rule instead of the <code>:hover</code> rule?</summary>So the change animates in both directions: when the hover starts and when it ends.</details>
+<details><summary>Why animate <code>transform: scale()</code> rather than <code>width</code>?</summary>Transforms don't change the layout, so the browser can animate them smoothly. Changing width makes it recalculate the layout every frame.</details>
+<details><summary>What's the difference between a transition and a keyframe animation?</summary>A transition animates between two states when a style changes. A keyframe animation runs by itself, can have many steps, and can repeat.</details>
 </section>
 </article></main>
 <script src="assets/lessons.js"></script>

@@ -19,11 +19,12 @@ window.COURSE = [
     ["css-cascade", "Which rule wins? The cascade & inheritance"],
     ["05-css-box-typography", "The box model: spacing, borders & sizes"],
     ["css-text", "Text & fonts: making words look good"],
-    ["06-css-flexbox", "Flexbox"],
-    ["07-css-grid", "Grid"],
-    ["08-css-responsive", "Positioning, responsive design & variables"],
-    ["09-css-motion", "Transforms, transitions, animations & modern CSS"],
-    ["p1-portfolio", "Responsive portfolio"]
+    ["06-css-flexbox", "Flexbox: arranging things in a row"],
+    ["07-css-grid", "CSS Grid: rows and columns"],
+    ["css-position", "Positioning: badges, sticky headers & overlays"],
+    ["08-css-responsive", "Responsive design & CSS variables"],
+    ["09-css-motion", "Finishing touches: shadows, transitions & animation"],
+    ["p1-portfolio", "Project: your own portfolio site"]
   ]},
   { part: "Part 3 — JavaScript & TypeScript: the basics", items: [
     ["js-first-program", "Your first program"],
