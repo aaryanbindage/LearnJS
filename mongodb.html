@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MongoDB: document databases</title>
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body data-slug="mongodb">
+<main><article>
+<h1>MongoDB: document databases</h1>
+<p class="lede">In the last lesson, data lived in tables with fixed columns. MongoDB stores data differently: as <em>documents</em> that look just like the JavaScript objects you already use. It's one of the most popular databases for JavaScript developers. In this lesson you'll learn how to think in documents, set up a free MongoDB database in the cloud, and create, read, update and delete data from TypeScript.</p>
+
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Understand documents, collections and <code>_id</code>, and how they differ from SQL tables.</li>
+<li>Write MongoDB queries: filters, operators, sorting and projections (live, in the page).</li>
+<li>Create a free database on MongoDB Atlas and connect safely.</li>
+<li>Use the official Node.js driver with TypeScript types for full CRUD.</li>
+<li>Decide when to embed data and when to reference it; add indexes; run aggregations.</li>
+<li>Use MongoDB from a Next.js app, and know when to choose it over Postgres.</li>
+</ul><p class="time">About 75 minutes. Requires the Node.js and Databases &amp; SQL lessons.</p></section>
+
+<h2>Documents and collections</h2>
+<p>A MongoDB <dfn>document</dfn> is a record that looks like a JavaScript object: fields with values, which can include arrays and nested objects. Documents are grouped into <dfn>collections</dfn> (like tables), inside a <dfn>database</dfn>.</p>
+<textarea class="code" data-lang="js" data-file="One document in the &quot;users&quot; collection">
+{
+  _id: ObjectId("665f1c2e8b3a4f0012ab34cd"),
+  name: "Ada Lovelace",
+  email: "ada@example.com",
+  roles: ["admin", "author"],
+  address: { city: "London", country: "UK" },
+  createdAt: ISODate("2026-03-01T10:00:00Z")
+}
+</textarea>
+<table>
+<tr><th>SQL (Postgres)</th><th>MongoDB</th></tr>
+<tr><td>Database</td><td>Database</td></tr>
+<tr><td>Table</td><td>Collection</td></tr>
+<tr><td>Row</td><td>Document</td></tr>
+<tr><td>Column</td><td>Field</td></tr>
+<tr><td>Primary key</td><td><code>_id</code> (added automatically)</td></tr>
+<tr><td>Fixed columns, defined first</td><td>Each document can have different fields</td></tr>
+<tr><td>Join tables together</td><td>Embed related data inside the document, or look it up</td></tr>
+</table>
+<ul>
+<li>Every document has an <code>_id</code>. If you don't give one, MongoDB creates an <dfn>ObjectId</dfn>: a unique 12-byte value that also records when it was made.</li>
+<li>Documents are stored as <dfn>BSON</dfn> ("binary JSON"), which supports more types than JSON, like real dates and ObjectIds.</li>
+<li>MongoDB doesn't force all documents in a collection to have the same shape. That's flexible, but it means <em>you</em> must keep the shape consistent. TypeScript types and validation are how you do that.</li>
+</ul>
+
+<h2>Thinking in queries (live)</h2>
+<p>A MongoDB query is itself an object, describing what you're looking for. Below is a tiny pretend collection with a <code>find</code> function that understands the main MongoDB operators, so you can practise the query language right here. (The real database works the same way, as you'll see.)</p>
+<textarea class="code" data-lang="ts" data-run data-height="560px">
+type Product = { _id: number; name: string; price: number; tags: string[]; stock: number; brand: { name: string; country: string } };
+
+const products: Product[] = [
+  { _id: 1, name: "Pen", price: 1.5, tags: ["office"], stock: 120, brand: { name: "Inkly", country: "UK" } },
+  { _id: 2, name: "Notebook", price: 4, tags: ["office", "paper"], stock: 0, brand: { name: "Papyr", country: "FR" } },
+  { _id: 3, name: "Desk lamp", price: 25, tags: ["home", "office"], stock: 8, brand: { name: "Lumo", country: "SE" } },
+  { _id: 4, name: "Mug", price: 8, tags: ["home", "kitchen"], stock: 40, brand: { name: "Inkly", country: "UK" } },
+  { _id: 5, name: "Backpack", price: 45, tags: ["travel"], stock: 3, brand: { name: "Trek", country: "US" } },
+];
+
+// ---- A mini query engine (you don't need to understand this part) ----
+type Cond = { $eq?: unknown; $ne?: unknown; $gt?: number; $gte?: number; $lt?: number; $lte?: number; $in?: unknown[]; $nin?: unknown[]; $exists?: boolean };
+type Query = Record<string, unknown>;
+const get = (o: any, path: string) => path.split(".").reduce((v, k) => v?.[k], o);
+function matchValue(v: unknown, cond: unknown): boolean {
+  if (cond && typeof cond === "object" && !Array.isArray(cond) && Object.keys(cond).every((k) => k.startsWith("$"))) {
+    const c = cond as Cond;
+    return Object.entries(c).every(([op, arg]) => {
+      const anyOf = (pred: (x: any) => boolean) => (Array.isArray(v) ? v.some(pred) : pred(v));
+      switch (op) {
+        case "$eq": return anyOf((x) => x === arg);
+        case "$ne": return !anyOf((x) => x === arg);
+        case "$gt": return anyOf((x) => x > (arg as number));
+        case "$gte": return anyOf((x) => x >= (arg as number));
+        case "$lt": return anyOf((x) => x < (arg as number));
+        case "$lte": return anyOf((x) => x <= (arg as number));
+        case "$in": return anyOf((x) => (arg as unknown[]).includes(x));
+        case "$nin": return !anyOf((x) => (arg as unknown[]).includes(x));
+        case "$exists": return (v !== undefined) === arg;
+      }
+      return false;
+    });
+  }
+  return Array.isArray(v) ? v.includes(cond) : v === cond;   // arrays match if they contain the value
+}
+function matches(doc: Product, q: Query): boolean {
+  return Object.entries(q).every(([k, cond]) =>
+    k === "$or" ? (cond as Query[]).some((sub) => matches(doc, sub)) : matchValue(get(doc, k), cond));
+}
+function find(q: Query, sort?: Record<string, 1 | -1>) {
+  const out = products.filter((d) => matches(d, q));
+  if (sort) { const [[k, dir]] = Object.entries(sort); out.sort((a, b) => (get(a, k) > get(b, k) ? dir : -dir)); }
+  return out.map((p) => p.name);
+}
+// ---- Your queries: the same syntax as real MongoDB ----
+
+console.log(find({ price: { $lt: 10 } }));                      // price less than 10
+console.log(find({ tags: "office" }));                          // the tags array contains "office"
+console.log(find({ "brand.country": "UK" }));                   // dot notation for nested fields
+console.log(find({ stock: { $gt: 0, $lte: 10 } }));             // in stock, but 10 or fewer
+console.log(find({ tags: { $in: ["travel", "kitchen"] } }));    // any of these tags
+console.log(find({ $or: [{ price: { $gte: 40 } }, { stock: 0 }] }));   // expensive OR sold out
+console.log(find({}, { price: -1 }));                           // everything, most expensive first
+</textarea>
+<table>
+<tr><th>Operator</th><th>Means</th><th>SQL equivalent</th></tr>
+<tr><td><code>{ field: value }</code></td><td>equals (or array contains)</td><td><code>= value</code></td></tr>
+<tr><td><code>$gt</code>, <code>$gte</code>, <code>$lt</code>, <code>$lte</code></td><td>&gt;, ≥, &lt;, ≤</td><td>same</td></tr>
+<tr><td><code>$ne</code></td><td>not equal</td><td><code>&lt;&gt;</code></td></tr>
+<tr><td><code>$in</code>, <code>$nin</code></td><td>one of / none of a list</td><td><code>IN</code>, <code>NOT IN</code></td></tr>
+<tr><td><code>$or</code></td><td>any of several conditions</td><td><code>OR</code></td></tr>
+<tr><td><code>$exists</code></td><td>the field is present (or not)</td><td><code>IS NOT NULL</code> (roughly)</td></tr>
+</table>
+<div class="try"><span class="label">Try it</span>Write queries for: products from brand "Inkly"; products tagged "home" that cost more than 10; products that are <em>not</em> tagged "office".</div>
+
+<h2>Set up a free database: MongoDB Atlas</h2>
+<p><dfn>MongoDB Atlas</dfn> is MongoDB's own cloud service. It has a free tier that's plenty for learning and small projects, and it runs on AWS, Google Cloud or Azure, whichever you choose.</p>
+<ol class="steps">
+<li>Sign up at <code>mongodb.com/atlas</code> and create a <strong>free cluster</strong> (a <dfn>cluster</dfn> is a group of servers running your database). Pick a region close to you.</li>
+<li><strong>Create a database user</strong> with a username and a long, generated password. This is the account your <em>app</em> uses, not your Atlas login.</li>
+<li><strong>Network access</strong>: add your current IP address. Atlas blocks every other address by default, which is good. (Hosting services will need their addresses added too; their docs explain how.)</li>
+<li>Click <strong>Connect → Drivers</strong>, and copy the connection string. Put it in <code>.env</code>, replacing the password placeholder:</li>
+</ol>
+<textarea class="code" data-lang="bash" data-file=".env">
+MONGODB_URI=mongodb+srv://shop-app:YOUR-PASSWORD@cluster0.abcde.mongodb.net/?retryWrites=true&amp;w=majority
+</textarea>
+<div class="callout warn"><span class="label">Keep it secret</span>The connection string contains a password that can read and delete all your data. Keep it in <code>.env</code> (which must be in <code>.gitignore</code>), use it only in server code, and never in browser code. If it's ever committed to Git, change the password in Atlas straight away.</div>
+<p>To look around your data, use the Atlas website's <em>Data Explorer</em>, or install <strong>MongoDB Compass</strong>, a free desktop app. There's also an extension for VS Code ("MongoDB for VS Code").</p>
+
+<h2>Connecting from TypeScript</h2>
+<p>Make a Node project for practising (or use the API from the Node.js lesson), and install the official driver. It includes its own TypeScript types:</p>
+<textarea class="code" data-lang="bash">
+mkdir mongo-practice && cd mongo-practice
+npm init -y
+npm install mongodb
+npm install -D typescript tsx @types/node
+</textarea>
+<textarea class="code" data-lang="ts" data-file="src/db.ts">
+import { MongoClient } from "mongodb";
+
+const uri = process.env.MONGODB_URI;
+if (!uri) throw new Error("MONGODB_URI is not set");
+
+export const client = new MongoClient(uri);   // connects automatically on first use
+export const db = client.db("shop");          // the database is created when you first write to it
+
+// The shape of documents in the products collection
+export type Product = {
+  name: string;
+  price: number;
+  tags: string[];
+  stock: number;
+  createdAt: Date;
+};
+
+export const products = db.collection<Product>("products");
+</textarea>
+<p>Passing <code>&lt;Product&gt;</code> to <code>collection</code> is the important part: from now on, TypeScript checks your inserts, your query filters and your updates against that type. Documents you read back have type <code>WithId&lt;Product&gt;</code>, which is <code>Product</code> plus an <code>_id: ObjectId</code>.</p>
+
+<h2>CRUD: create, read, update, delete</h2>
+<textarea class="code" data-lang="ts" data-file="src/crud.ts">
+import { ObjectId } from "mongodb";
+import { client, products } from "./db";
+
+// CREATE
+const { insertedId } = await products.insertOne({
+  name: "Desk lamp", price: 25, tags: ["home", "office"], stock: 8, createdAt: new Date(),
+});
+await products.insertMany([
+  { name: "Pen", price: 1.5, tags: ["office"], stock: 120, createdAt: new Date() },
+  { name: "Mug", price: 8, tags: ["home", "kitchen"], stock: 40, createdAt: new Date() },
+]);
+
+// READ
+const lamp = await products.findOne({ _id: insertedId });        // one document, or null
+const cheap = await products
+  .find({ price: { $lt: 10 } })          // the same query objects as above
+  .sort({ price: 1 })                    // 1 = ascending, -1 = descending
+  .limit(20)
+  .project({ name: 1, price: 1 })        // only return these fields (plus _id)
+  .toArray();
+const count = await products.countDocuments({ tags: "office" });
+
+// UPDATE: describe the change with update operators
+await products.updateOne(
+  { _id: insertedId },
+  { $set: { price: 22 }, $inc: { stock: -1 }, $push: { tags: "sale" } }
+);
+await products.updateMany({ stock: 0 }, { $addToSet: { tags: "sold-out" } });
+
+// DELETE
+await products.deleteOne({ _id: insertedId });
+
+console.log(lamp?.name, cheap, count);
+await client.close();                    // let the script finish
+
+// IDs from URLs arrive as strings: convert them
+function byId(id: string) {
+  if (!ObjectId.isValid(id)) return null;
+  return products.findOne({ _id: new ObjectId(id) });
+}
+</textarea>
+<p>Run it with <code>node --env-file=.env --import tsx src/crud.ts</code> (Node loads <code>.env</code>, and <code>tsx</code> runs TypeScript directly). Then look at the collection in Atlas.</p>
+<table>
+<tr><th>Update operator</th><th>Does</th></tr>
+<tr><td><code>$set: { field: value }</code></td><td>Set fields (add them if missing)</td></tr>
+<tr><td><code>$unset: { field: "" }</code></td><td>Remove a field</td></tr>
+<tr><td><code>$inc: { field: n }</code></td><td>Add <code>n</code> (use negative to subtract). Safe even when two users do it at once.</td></tr>
+<tr><td><code>$push: { arr: value }</code></td><td>Add to an array</td></tr>
+<tr><td><code>$addToSet: { arr: value }</code></td><td>Add to an array only if it's not already there</td></tr>
+<tr><td><code>$pull: { arr: value }</code></td><td>Remove matching values from an array</td></tr>
+</table>
+<div class="callout mistake"><span class="label">Classic mistake</span><code>updateOne(filter, { price: 22 })</code>, without <code>$set</code>, is an error in the driver: an update needs operators. (To replace a whole document, there's a separate <code>replaceOne</code>.) TypeScript also catches typos like <code>{ $set: { prise: 22 } }</code>, because the collection is typed.</div>
+
+<h2>Designing documents: embed or reference?</h2>
+<p>This is the main design decision in MongoDB. The rule: <strong>data that's read together should be stored together</strong>.</p>
+<textarea class="code" data-lang="ts" data-file="Two ways to store a blog post's comments">
+// EMBED: comments live inside the post. One read gets everything.
+type PostEmbedded = {
+  title: string;
+  body: string;
+  comments: { author: string; text: string; at: Date }[];
+};
+
+// REFERENCE: comments are their own collection, pointing at the post's _id
+type Post = { title: string; body: string };
+type Comment = { postId: ObjectId; author: string; text: string; at: Date };
+// Load them with: comments.find({ postId: post._id })
+</textarea>
+<table>
+<tr><th>Embed when…</th><th>Reference when…</th></tr>
+<tr><td>The data belongs to its parent and is shown with it (an order's items, a user's address)</td><td>The data is shared by many documents (an author with many posts)</td></tr>
+<tr><td>There's a small, bounded number of them</td><td>The list can grow without limit (thousands of comments)</td></tr>
+<tr><td>You always read them together</td><td>You often read or change them on their own</td></tr>
+</table>
+<p>One limit worth knowing: a single document can be at most 16 MB. That sounds like a lot, but an array that grows forever will eventually hit it, which is why unbounded lists should be references.</p>
+
+<h2>Indexes</h2>
+<p>Without an index, finding documents means checking every one in the collection. An <dfn>index</dfn> is a sorted lookup table for a field, like the index at the back of a book. Create one for every field you filter or sort by often:</p>
+<textarea class="code" data-lang="ts">
+await products.createIndex({ name: 1 });                       // find by name quickly
+await products.createIndex({ tags: 1, price: 1 });             // filter by tag, then sort by price
+await users.createIndex({ email: 1 }, { unique: true });       // also stops duplicate emails
+</textarea>
+<p>Run these once (in a setup script), not every time your app handles a request. Atlas's Performance Advisor suggests indexes based on your slow queries.</p>
+
+<h2>Aggregation: reports and statistics</h2>
+<p>For summaries (totals, averages, groups) MongoDB has the <dfn>aggregation pipeline</dfn>: a list of stages, each transforming the documents from the stage before, like chaining <code>filter</code>, <code>map</code> and <code>reduce</code>:</p>
+<textarea class="code" data-lang="ts">
+// Total stock value per tag, highest first
+const report = await products.aggregate<{ _id: string; value: number; items: number }>([
+  { $match: { stock: { $gt: 0 } } },                                  // like filter
+  { $unwind: "$tags" },                                                // one document per tag
+  { $group: { _id: "$tags", value: { $sum: { $multiply: ["$price", "$stock"] } }, items: { $sum: 1 } } },
+  { $sort: { value: -1 } },
+]).toArray();
+// [{ _id: "office", value: 205, items: 2 }, ...]
+</textarea>
+<p>There's also <code>$lookup</code>, which joins documents from another collection, for when you've used references.</p>
+
+<h2>Validating data</h2>
+<p>TypeScript types only exist while you write code. Data coming from users (or from old versions of your app) can still be any shape. Validate before you write, with zod (from the TypeScript in depth lesson):</p>
+<textarea class="code" data-lang="ts">
+import { z } from "zod";
+
+const NewProduct = z.object({
+  name: z.string().trim().min(1).max(100),
+  price: z.number().positive(),
+  tags: z.array(z.string()).max(10).default([]),
+  stock: z.number().int().min(0),
+});
+
+export async function createProduct(input: unknown) {
+  const data = NewProduct.parse(input);                 // throws if invalid
+  return products.insertOne({ ...data, createdAt: new Date() });
+}
+</textarea>
+<p>Many projects use <strong>Mongoose</strong> instead of the plain driver. It adds schemas, validation and helpers on top. The concepts are the same; the plain driver plus zod keeps you closer to how MongoDB really works.</p>
+
+<h2>Using MongoDB in Next.js</h2>
+<p>In a Next.js app, create one shared client, and use it only in server code (Server Components, Server Actions, Route Handlers). During development, Next.js reloads your code often; storing the client on <code>globalThis</code> stops it opening a new connection pool every time:</p>
+<textarea class="code" data-lang="ts" data-file="src/lib/mongo.ts">
+import "server-only";
+import { MongoClient } from "mongodb";
+
+const uri = process.env.MONGODB_URI;
+if (!uri) throw new Error("MONGODB_URI is not set");
+
+const globalForMongo = globalThis as unknown as { mongo?: MongoClient };
+export const client = globalForMongo.mongo ?? new MongoClient(uri);
+if (process.env.NODE_ENV !== "production") globalForMongo.mongo = client;
+
+export const db = client.db("shop");
+</textarea>
+<textarea class="code" data-lang="tsx" data-file="src/app/products/page.tsx">
+import { db } from "@/lib/mongo";
+import type { Product } from "@/lib/types";
+
+export default async function ProductsPage() {
+  const items = await db.collection<Product>("products").find({ stock: { $gt: 0 } }).sort({ name: 1 }).toArray();
+  return (
+    <ul>
+      {items.map((p) => (
+        <li key={p._id.toString()}>{p.name}: £{p.price.toFixed(2)}</li>
+      ))}
+    </ul>
+  );
+}
+</textarea>
+<p>Note <code>p._id.toString()</code>: an ObjectId is an object, so convert it to a string for React keys, URLs and anything sent to a Client Component.</p>
+
+<h2>MongoDB or Postgres?</h2>
+<table>
+<tr><th>Choose MongoDB when…</th><th>Choose Postgres (SQL) when…</th></tr>
+<tr><td>Your data is naturally nested and read as whole objects (profiles, product catalogues, content)</td><td>Your data has lots of relationships you query in many directions (orders, customers, invoices)</td></tr>
+<tr><td>Records vary a lot in shape</td><td>You want the database to enforce structure and rules</td></tr>
+<tr><td>You like working with JavaScript objects end to end</td><td>You need complex reports, joins and transactions everywhere</td></tr>
+</table>
+<p>Both are excellent, both scale well, and both support transactions. When unsure, Postgres is the safer default for most apps; but plenty of successful products run on MongoDB. The important skill is modelling your data around how it's used.</p>
+
+<div class="callout mistake"><span class="label">Common mistakes</span><ul>
+<li><strong>Connecting from browser code</strong>: the database must only be reached from your server.</li>
+<li><strong>Allowing access from anywhere</strong> (<code>0.0.0.0/0</code>) in Atlas, with a weak password.</li>
+<li><strong>Comparing an ObjectId to a string</strong>: <code>{ _id: "665f..." }</code> finds nothing; use <code>new ObjectId(id)</code>.</li>
+<li><strong>Arrays that grow forever</strong> inside one document.</li>
+<li><strong>No indexes</strong> on fields you search by: fine with 100 documents, painfully slow with a million.</li>
+</ul></div>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li>Documents (JSON-like, with an <code>_id</code>) live in collections. Shapes can vary, so use types and validation.</li>
+<li>Queries are objects: <code>{ price: { $lt: 10 }, tags: "office", "brand.country": "UK" }</code>.</li>
+<li>Atlas gives you a free cloud database; keep the connection string secret and server-side.</li>
+<li>Typed collections: <code>db.collection&lt;T&gt;("name")</code>. CRUD: <code>insertOne</code>, <code>find(...).toArray()</code>, <code>updateOne</code> with <code>$set</code>/<code>$inc</code>/<code>$push</code>, <code>deleteOne</code>.</li>
+<li>Embed what's read together; reference what's shared or unbounded. Index what you filter and sort by.</li>
+<li>Aggregation pipelines (<code>$match</code>, <code>$group</code>, <code>$sort</code>, <code>$lookup</code>) build reports.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2><ol>
+<li>In the live playground, write the three "Try it" queries.
+<details><summary>Show answers</summary><code>find({ "brand.name": "Inkly" })</code>, <code>find({ tags: "home", price: { $gt: 10 } })</code>, <code>find({ tags: { $nin: ["office"] } })</code></details></li>
+<li>Create an Atlas cluster, connect from TypeScript, and insert ten products of your own.</li>
+<li>Write a function <code>restock(id: string, amount: number)</code> using <code>$inc</code>, and one that lists sold-out products, sorted by name.</li>
+<li>Design the documents for a recipe site: recipes, ingredients, authors and reviews. Decide what to embed and what to reference, and write the TypeScript types.</li>
+<li>Write an aggregation that returns the average price per tag.</li>
+<li>Show your products on a Next.js page, using the shared client.</li>
+</ol></section>
+
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>Why does <code>find({ tags: "office" })</code> match a document whose <code>tags</code> is <code>["home", "office"]</code>?</summary>When a field is an array, an equality condition matches if any element of the array equals the value.</details>
+<details><summary>What's wrong with <code>updateOne({ _id }, { stock: 0 })</code>?</summary>Updates must use operators: it should be <code>{ $set: { stock: 0 } }</code>.</details>
+<details><summary>Should a product's reviews be embedded in the product document?</summary>Usually no: reviews can grow without limit and are often loaded separately (paged). Store them in their own collection with a <code>productId</code>, perhaps embedding just the average rating and the latest few in the product.</details>
+</section>
+</article></main>
+<script src="assets/lessons.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>
