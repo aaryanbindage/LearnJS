@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Next.js: data &amp; Server Actions</title>
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body data-slug="nextjs-data">
+<main><article>
+<h1>Next.js: Server Components, data &amp; Server Actions</h1>
+<p class="lede">Next.js's real superpower is that your front end and back end live in one TypeScript project. In this lesson you'll load data on the server, show loading and error states, build an API endpoint, and handle forms with Server Actions: functions that run on the server, called straight from your form. Then you'll deploy.</p>
+
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Fetch data in Server Components, with types, in parallel.</li>
+<li>Show loading and error states with <code>loading.tsx</code>, <code>error.tsx</code> and Suspense.</li>
+<li>Understand Next.js caching in plain terms.</li>
+<li>Build API endpoints with Route Handlers.</li>
+<li>Create, update and validate data with Server Actions.</li>
+<li>Keep secrets safe, use Three.js, and deploy.</li>
+</ul><p class="time">About 75 minutes, on your own computer. Requires the previous lesson.</p></section>
+
+<h2>Loading data in a Server Component</h2>
+<p>As you saw in the last lesson, a Server Component can be <code>async</code> and <code>await</code> data directly. No <code>useEffect</code>, no loading flag, no extra API. Let's show some to-dos from a public test API, with types:</p>
+<textarea class="code" data-lang="ts" data-file="src/lib/api.ts">
+export type Todo = { id: number; title: string; completed: boolean };
+export type User = { id: number; name: string };
+
+const BASE = "https://jsonplaceholder.typicode.com";
+
+async function getJSON<T>(path: string): Promise<T> {
+  const res = await fetch(BASE + path);
+  if (!res.ok) throw new Error(`Request failed: ${res.status} ${path}`);
+  return res.json() as Promise<T>;
+}
+
+export const getUser = (id: string) => getJSON<User>(`/users/${id}`);
+export const getTodos = (userId: string) => getJSON<Todo[]>(`/todos?userId=${userId}`);
+</textarea>
+<textarea class="code" data-lang="tsx" data-file="src/app/users/[id]/page.tsx">
+import { getTodos, getUser } from "@/lib/api";
+
+export default async function UserPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+
+  // Two independent requests: start both at once, instead of one after the other
+  const [user, todos] = await Promise.all([getUser(id), getTodos(id)]);
+
+  return (
+    <main>
+      <h1>{user.name}'s to-dos</h1>
+      <p>{todos.filter((t) => !t.completed).length} still to do</p>
+      <ul>
+        {todos.map((t) => (
+          <li key={t.id}>{t.completed ? "✅" : "⬜"} {t.title}</li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+</textarea>
+<p>Visit <code>/users/1</code>, then view the page source (<kbd>Ctrl</kbd>+<kbd>U</kbd>): the to-dos are right there in the HTML. Search engines see them, and the page appears without waiting for any JavaScript. <code>Promise.all</code> matters: two requests that each take 300ms take 300ms together, not 600ms.</p>
+
+<h3>Keeping server code on the server</h3>
+<p>Because Server Components never reach the browser, they can use secrets: a database password or a private API key, from environment variables in <code>.env.local</code>:</p>
+<textarea class="code" data-lang="bash" data-file=".env.local">
+DATABASE_URL=postgres://user:secret@host/db       # server only
+WEATHER_API_KEY=abc123                            # server only
+NEXT_PUBLIC_SITE_NAME=Tiny Sites                  # NEXT_PUBLIC_ = also sent to the browser
+</textarea>
+<p>Like Vite's <code>VITE_</code> prefix, only variables starting with <code>NEXT_PUBLIC_</code> are included in browser code. To make sure a file of server code is never imported by a Client Component by mistake, add <code>import "server-only";</code> at its top (install the <code>server-only</code> package); the build fails if you break the rule.</p>
+
+<h2>Loading and error states</h2>
+<p>While a Server Component awaits its data, what does the visitor see? Add a <code>loading.tsx</code> next to the page, and Next.js shows it immediately, then swaps in the real page when it's ready:</p>
+<textarea class="code" data-lang="tsx" data-file="src/app/users/[id]/loading.tsx">
+export default function Loading() {
+  return <p aria-busy="true">Loading to-dos…</p>;
+}
+</textarea>
+<p>And if the page throws an error (the API is down, say), <code>error.tsx</code> is shown instead of a crash. It must be a Client Component, because it has a "Try again" button:</p>
+<textarea class="code" data-lang="tsx" data-file="src/app/users/[id]/error.tsx">
+"use client";
+
+export default function ErrorPage({ error, reset }: { error: Error; reset: () => void }) {
+  return (
+    <div role="alert">
+      <h2>Something went wrong</h2>
+      <p>{error.message}</p>
+      <button onClick={() => reset()}>Try again</button>
+    </div>
+  );
+}
+</textarea>
+
+<h3>Streaming parts of a page</h3>
+<p><code>loading.tsx</code> covers the whole page. For finer control, wrap just the slow part in React's <code>&lt;Suspense&gt;</code>. The rest of the page is sent at once, and the slow part <dfn>streams</dfn> in when ready, all in the same response:</p>
+<textarea class="code" data-lang="tsx" data-file="src/app/dashboard/page.tsx">
+import { Suspense } from "react";
+
+export default function Dashboard() {
+  return (
+    <main>
+      <h1>Dashboard</h1>                               {/* sent immediately */}
+      <Suspense fallback={<p>Loading stats…</p>}>
+        <Stats />                                      {/* slow: streams in when ready */}
+      </Suspense>
+    </main>
+  );
+}
+
+async function Stats() {
+  const res = await fetch("https://jsonplaceholder.typicode.com/posts");
+  const posts: unknown[] = await res.json();
+  return <p>{posts.length} posts published</p>;
+}
+</textarea>
+
+<h2>Caching, in plain terms</h2>
+<p>If a thousand people visit your blog, should the server fetch the same posts a thousand times? Usually not. <dfn>Caching</dfn> means keeping a result and reusing it. Next.js can cache at several levels, and this is the area that has changed most between versions, so here are just the ideas:</p>
+<ul>
+<li><strong>Static pages</strong>, built when you publish (like the blog with <code>generateStaticParams</code>), are as cached as it gets.</li>
+<li>Pages that read the request (cookies, headers, search parameters) are <strong>dynamic</strong>: built fresh for every visit.</li>
+<li>In recent versions, data fetches are <em>not</em> cached unless you ask. You can ask a fetch to be reused for a while: <code>fetch(url, { next: { revalidate: 60 } })</code> keeps the result for up to 60 seconds. Newer versions also offer a <code>"use cache"</code> directive for caching whole functions and components.</li>
+<li>After changing data, you tell Next.js which pages are now out of date with <code>revalidatePath("/todos")</code> (you'll see this in the Server Actions below).</li>
+</ul>
+<p>Run <code>npm run build</code> to see which of your pages are static (○) and which are dynamic (ƒ).</p>
+
+<h2>Route Handlers: building an API</h2>
+<p>Sometimes you need a real API endpoint: for a mobile app, a webhook from a payment service, or other websites. A file called <code>route.ts</code> exports functions named after HTTP methods:</p>
+<textarea class="code" data-lang="ts" data-file="src/app/api/notes/route.ts">
+import { z } from "zod";
+
+type Note = { id: number; text: string };
+const notes: Note[] = [];          // in memory, for the example; use a database for real
+
+// GET /api/notes
+export async function GET() {
+  return Response.json(notes);
+}
+
+const NewNote = z.object({ text: z.string().trim().min(1).max(500) });
+
+// POST /api/notes   body: { "text": "..." }
+export async function POST(request: Request) {
+  const parsed = NewNote.safeParse(await request.json());
+  if (!parsed.success) {
+    return Response.json({ errors: parsed.error.issues }, { status: 400 });
+  }
+  const note = { id: Date.now(), text: parsed.data.text };
+  notes.push(note);
+  return Response.json(note, { status: 201 });
+}
+</textarea>
+<p>It uses the standard <code>Request</code> and <code>Response</code> objects you already know from <code>fetch</code>, and zod from the TypeScript in depth lesson to validate the body, since anything can be sent to a public endpoint. For dynamic API URLs, the folder can be named <code>[id]</code> just like pages.</p>
+
+<h2>Server Actions: forms without writing an API</h2>
+<p>For your <em>own</em> pages, there's a shortcut. A <dfn>Server Action</dfn> is an async function marked <code>"use server"</code>. You can pass it straight to a form's <code>action</code>, and when the form is submitted, Next.js calls the function on the server for you. No fetch, no API route, no JSON.</p>
+<textarea class="code" data-lang="ts" data-file="src/lib/guestbook.ts">
+import "server-only";
+
+export type Entry = { id: number; name: string; message: string };
+const entries: Entry[] = [{ id: 1, name: "Ada", message: "Lovely site!" }];   // use a real database for real
+
+export async function getEntries(): Promise<Entry[]> {
+  return [...entries].reverse();
+}
+export async function addEntry(name: string, message: string): Promise<void> {
+  entries.push({ id: Date.now(), name, message });
+}
+</textarea>
+<textarea class="code" data-lang="ts" data-file="src/app/guestbook/actions.ts">
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { addEntry } from "@/lib/guestbook";
+
+const Schema = z.object({
+  name: z.string().trim().min(1, "Please enter your name").max(50),
+  message: z.string().trim().min(1, "Please write a message").max(300),
+});
+
+export type FormState = { error?: string; ok?: boolean };
+
+export async function sign(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = Schema.safeParse({
+    name: formData.get("name"),
+    message: formData.get("message"),
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  await addEntry(parsed.data.name, parsed.data.message);
+  revalidatePath("/guestbook");     // the guestbook page is out of date: rebuild it
+  return { ok: true };
+}
+</textarea>
+<textarea class="code" data-lang="tsx" data-file="src/app/guestbook/page.tsx">
+import { getEntries } from "@/lib/guestbook";
+import { SignForm } from "./SignForm";
+
+export default async function GuestbookPage() {
+  const entries = await getEntries();
+  return (
+    <main>
+      <h1>Guestbook</h1>
+      <SignForm />
+      <ul>
+        {entries.map((e) => (
+          <li key={e.id}><strong>{e.name}</strong>: {e.message}</li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+</textarea>
+<textarea class="code" data-lang="tsx" data-file="src/app/guestbook/SignForm.tsx">
+"use client";
+
+import { useActionState } from "react";
+import { sign, type FormState } from "./actions";
+
+export function SignForm() {
+  // React gives you the action's last result, a wrapped action for the form, and a "pending" flag
+  const [state, formAction, pending] = useActionState<FormState, FormData>(sign, {});
+
+  return (
+    <form action={formAction}>
+      <input name="name" placeholder="Your name" required />
+      <textarea name="message" placeholder="Say hello" required />
+      <button disabled={pending}>{pending ? "Signing…" : "Sign"}</button>
+      {state.error && <p role="alert">{state.error}</p>}
+      {state.ok && <p>Thanks for signing!</p>}
+    </form>
+  );
+}
+</textarea>
+<ol class="steps">
+<li>The form fields have <code>name</code> attributes; the action receives them as <code>FormData</code>.</li>
+<li>The action validates with zod. Never trust form data: anyone can send anything.</li>
+<li>It saves the entry, then calls <code>revalidatePath</code>, so the page shows the new entry.</li>
+<li><code>useActionState</code> (from React 19) gives the form the action's result (an error or success) and a <code>pending</code> flag for the button. That's why <code>SignForm</code> is a Client Component; the page itself stays on the server.</li>
+</ol>
+<div class="callout warn"><span class="label">Server Actions are public</span>Behind the scenes, every Server Action is an HTTP endpoint that anyone could call. Always validate the input, and if the action changes something that belongs to a user, check inside the action that someone is logged in and allowed to do it. Don't rely on the button being hidden.</div>
+<p>The next lesson replaces the in-memory arrays with a real database and an ORM.</p>
+
+<h2>Three.js and other browser-only code</h2>
+<p>Some libraries only work in a browser, like Three.js and React Three Fiber, which need a <code>&lt;canvas&gt;</code> and WebGL. Put them in a Client Component, and load it only in the browser with <code>next/dynamic</code>:</p>
+<textarea class="code" data-lang="tsx" data-file="src/components/Scene.tsx">
+"use client";
+import { Canvas } from "@react-three/fiber";
+
+export default function Scene() {
+  return <Canvas>{/* your 3D scene */}</Canvas>;
+}
+</textarea>
+<textarea class="code" data-lang="tsx" data-file="src/components/SceneLoader.tsx">
+"use client";
+import dynamic from "next/dynamic";
+
+// ssr: false = don't try to render this on the server at all
+const Scene = dynamic(() => import("./Scene"), { ssr: false, loading: () => <p>Loading 3D…</p> });
+
+export function SceneLoader() {
+  return <Scene />;
+}
+</textarea>
+<p>Your page's text stays server-rendered (good for search engines), with the 3D scene loading in once the page is visible.</p>
+
+<h2>Deploying</h2>
+<table>
+<tr><th>Where</th><th>How</th></tr>
+<tr><td><strong>Vercel</strong> (made by the Next.js team)</td><td>Import your GitHub repo; everything works with no configuration. Free hobby tier.</td></tr>
+<tr><td><strong>Render</strong>, <strong>Railway</strong>, <strong>Fly.io</strong></td><td>Run it as a Node web service: build command <code>npm install &amp;&amp; npm run build</code>, start command <code>npm start</code>. See the Render lesson later in this part.</td></tr>
+<tr><td><strong>Docker</strong> (AWS, Google Cloud...)</td><td>Set <code>output: "standalone"</code> in <code>next.config.ts</code> for a small self-contained server; see the AWS and Google Cloud lessons in Part 13.</td></tr>
+<tr><td><strong>Static export</strong></td><td>With <code>output: "export"</code>, a site with no server features becomes plain files for any static host, like GitHub Pages.</td></tr>
+</table>
+<p>Remember to add your environment variables (like <code>DATABASE_URL</code>) in the host's settings; <code>.env.local</code> isn't uploaded.</p>
+
+<h2>When not to use Next.js</h2>
+<ul>
+<li><strong>An app entirely behind a login</strong>, with no need for search engines: Vite + React (or Vue) is simpler, and a static host is cheaper than a server.</li>
+<li><strong>A mostly-text site</strong> (docs, a blog, a portfolio): <strong>Astro</strong> sends far less JavaScript.</li>
+<li><strong>Several different apps</strong> (web, mobile, partners) sharing one back end: a separate API (Part 10's Node lessons) can be clearer than Server Actions.</li>
+</ul>
+<p>Alternatives with similar ideas: React Router's framework mode, TanStack Start, and for Vue, Nuxt.</p>
+
+<div class="callout mistake"><span class="label">Common mistakes</span><ul>
+<li><strong>Fetching in <code>useEffect</code></strong> in a Client Component when a Server Component could just <code>await</code> it.</li>
+<li><strong>Request waterfalls</strong>: <code>await a(); await b();</code> for independent data. Use <code>Promise.all</code>.</li>
+<li><strong>Forgetting <code>revalidatePath</code></strong> after a change: the page keeps showing old data.</li>
+<li><strong>Unvalidated, unauthenticated Server Actions.</strong></li>
+<li><strong>Secrets with <code>NEXT_PUBLIC_</code></strong>: they become public.</li>
+</ul></div>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li>Server Components <code>await</code> data directly; use <code>Promise.all</code> for parallel requests; secrets stay on the server (<code>server-only</code>, no <code>NEXT_PUBLIC_</code>).</li>
+<li><code>loading.tsx</code>, <code>error.tsx</code> and <code>&lt;Suspense&gt;</code> handle slow and failed data.</li>
+<li>Static pages are cached; request-dependent pages are dynamic; <code>revalidate</code> and <code>revalidatePath</code> control freshness.</li>
+<li><code>route.ts</code> exports <code>GET</code>/<code>POST</code>/... for real API endpoints.</li>
+<li>Server Actions (<code>"use server"</code>) handle forms; validate with zod, check auth, and use <code>useActionState</code> for errors and pending state.</li>
+<li>Browser-only libraries go in Client Components loaded with <code>dynamic(..., { ssr: false })</code>.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2><ol>
+<li>Build the user to-dos page with <code>loading.tsx</code> and <code>error.tsx</code>. Test the error page by using a wrong URL in <code>getJSON</code>.</li>
+<li>Build the guestbook. Try submitting an empty name: the zod message should appear.</li>
+<li>Add a <code>DELETE</code> Server Action that removes an entry (a form with a hidden <code>id</code> input per entry).</li>
+<li>Add the notes API, and test it from the terminal: <code>curl -X POST localhost:3000/api/notes -H "content-type: application/json" -d '{"text":"hi"}'</code>.</li>
+<li>Deploy your app to Vercel or Render, and check the deployed pages work.</li>
+</ol></section>
+
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>Why can a Server Component fetch data without <code>useEffect</code>?</summary>It runs once on the server, and can simply <code>await</code> before returning its HTML. There's no browser render to synchronise with.</details>
+<details><summary>When would you write a Route Handler instead of a Server Action?</summary>When something other than your own Next.js pages needs to call it: a mobile app, another website, or a webhook from an outside service.</details>
+<details><summary>Why validate a Server Action's input if the form already has <code>required</code>?</summary>Browser checks are just for convenience. A Server Action is a public endpoint, so anyone can send it any data directly.</details>
+</section>
+</article></main>
+<script src="assets/lessons.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>
