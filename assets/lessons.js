@@ -14,8 +14,11 @@ window.COURSE = [
     ["html-tables-a11y", "Tables & accessibility"]
   ]},
   { part: "Part 2 — CSS", items: [
-    ["04-css-selectors", "Selectors, cascade & specificity"],
-    ["05-css-box-typography", "Box model, units, color & typography"],
+    ["04-css-selectors", "Meet CSS: rules, selectors & colours"],
+    ["css-more-selectors", "More selectors: combinations & states"],
+    ["css-cascade", "Which rule wins? The cascade & inheritance"],
+    ["05-css-box-typography", "The box model: spacing, borders & sizes"],
+    ["css-text", "Text & fonts: making words look good"],
     ["06-css-flexbox", "Flexbox"],
     ["07-css-grid", "Grid"],
     ["08-css-responsive", "Positioning, responsive design & variables"],

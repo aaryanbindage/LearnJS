@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Text &amp; fonts</title>
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body data-slug="css-text">
+<main><article>
+<h1>Text &amp; fonts: making words look good</h1>
+<p class="lede">Most of the web is text, so good typography is the quickest way to make a site look professional. In this lesson you'll choose fonts (including free web fonts), set sizes, weights and line spacing, keep lines a comfortable length, and style links and lists.</p>
+
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Choose fonts with font stacks, and add a web font from Google Fonts.</li>
+<li>Set font size, weight, style and line height.</li>
+<li>Keep text readable: line length, spacing and contrast.</li>
+<li>Style links in all their states, and lists.</li>
+<li>Build a pleasant base stylesheet for any site.</li>
+</ul><p class="time">About 35 minutes. Requires: The box model.</p></section>
+
+<h2>Choosing a font</h2>
+<p><code>font-family</code> takes a list of fonts, called a <dfn>font stack</dfn>. The browser uses the first one that's available on the user's device, so you always finish with a general family name as a safety net:</p>
+<textarea class="code" data-lang="css" data-run data-height="220px" data-html='<p class="a">The quick brown fox jumps over the lazy dog.</p><p class="b">The quick brown fox jumps over the lazy dog.</p><p class="c">The quick brown fox jumps over the lazy dog.</p><p class="d">The quick brown fox jumps over the lazy dog.</p>'>
+.a { font-family: system-ui, sans-serif; }          /* the device's own interface font */
+.b { font-family: Georgia, "Times New Roman", serif; }
+.c { font-family: ui-monospace, Consolas, monospace; }
+.d { font-family: "Comic Sans MS", cursive; }
+</textarea>
+<ul>
+<li><strong><code>sans-serif</code></strong>: clean letters without little "feet" (like this course's text). The usual choice for screens.</li>
+<li><strong><code>serif</code></strong>: letters with small strokes at the ends, like books and newspapers. Classic, often used for headings or long reading.</li>
+<li><strong><code>monospace</code></strong>: every letter the same width. For code.</li>
+</ul>
+<p>Font names with spaces need quotes: <code>"Times New Roman"</code>. <code>system-ui</code> is a great default: it's fast (nothing to download) and looks at home on every device.</p>
+
+<h3>Web fonts: Google Fonts</h3>
+<p>To use a font your visitors might not have, the browser has to download it. <strong>Google Fonts</strong> (<code>fonts.google.com</code>) has over a thousand free fonts:</p>
+<ol class="steps">
+<li>Find a font you like (for example, <em>Inter</em> or <em>Lora</em>) and click <strong>Get font</strong>, then <strong>Get embed code</strong>.</li>
+<li>Choose the weights you need (fewer weights = faster page), and copy the <code>&lt;link&gt;</code> lines into your HTML's <code>&lt;head&gt;</code>, above your own stylesheet.</li>
+<li>Use the font in your CSS, with a fallback:</li>
+</ol>
+<textarea class="code" data-lang="html" data-file="index.html (in the head)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</textarea>
+<textarea class="code" data-lang="css" data-file="styles.css">
+body {
+  font-family: "Inter", system-ui, sans-serif;
+}
+</textarea>
+<p><code>display=swap</code> tells the browser to show the text in the fallback font straight away, then swap in the web font when it arrives, rather than showing nothing. Two fonts (one for headings, one for text) is plenty for any site.</p>
+
+<h2>Size, weight and style</h2>
+<textarea class="code" data-lang="css" data-run data-height="240px" data-html='<h1>A big heading</h1><h2>A smaller heading</h2><p>Body text at the normal size, with <em>emphasis</em> and <strong>importance</strong>.</p><p class="small">Small print.</p>'>
+body { font-family: system-ui, sans-serif; }
+
+h1 { font-size: 2.5rem; font-weight: 800; }
+h2 { font-size: 1.5rem; font-weight: 600; }
+p  { font-size: 1rem; }
+.small { font-size: 0.875rem; font-style: italic; }
+</textarea>
+<ul>
+<li><code>font-size</code>: use <code>rem</code> (from the last lesson). Body text of <code>1rem</code> (16px) is a good minimum; headings are often 1.25 to 3 times that.</li>
+<li><code>font-weight</code>: from <code>100</code> (thin) to <code>900</code> (black); <code>400</code> is <code>normal</code> and <code>700</code> is <code>bold</code>. A web font only has the weights you downloaded.</li>
+<li><code>font-style</code>: <code>italic</code> or <code>normal</code>.</li>
+</ul>
+
+<h2>Readable text</h2>
+<p>Three settings make a huge difference to how easy text is to read. Compare these two:</p>
+<textarea class="code" data-lang="css" data-run data-height="330px" data-html='<p class="before">Before: lines stretch the full width of the screen, packed tightly together, so your eye struggles to find the start of the next line. On a wide monitor, a single line can be two hundred characters long. Reading a whole article like this is tiring.</p><p class="after">After: the line length is limited to about sixty-five characters, and there is more space between the lines. Your eye glides back to the start of each line easily. This is how books and good websites are set.</p>'>
+p { font-family: Georgia, serif; font-size: 1.1rem; }
+
+.before {
+  line-height: 1.1;
+}
+
+.after {
+  line-height: 1.6;      /* space between lines: 1.5 to 1.7 is comfortable */
+  max-width: 65ch;       /* 45 to 75 characters per line is ideal */
+  color: #333;           /* softer than pure black, still high contrast */
+}
+</textarea>
+<ul>
+<li><strong><code>line-height</code></strong>: write it without a unit (<code>1.6</code> means 1.6 times the font size), so it scales properly with each element's text.</li>
+<li><strong><code>max-width</code> in <code>ch</code></strong> keeps lines a comfortable length on wide screens.</li>
+<li><strong>Contrast</strong>: dark grey on white, or off-white on very dark grey, both read well. Check with DevTools' colour picker (4.5:1 or more for body text).</li>
+</ul>
+
+<h3>Other text properties</h3>
+<textarea class="code" data-lang="css" data-run data-height="230px" data-html='<p class="label">Section label</p><h2 class="balanced">A long heading that would otherwise leave one lonely word on its last line</h2><p class="right">Right aligned</p><p class="tight">Tighter letter spacing for big headings</p>'>
+.label {
+  text-transform: uppercase;     /* also: lowercase, capitalize */
+  letter-spacing: 0.1em;         /* space between letters */
+  font-size: 0.8rem;
+  color: gray;
+}
+.balanced { text-wrap: balance; } /* evens out the lines of a heading */
+.right { text-align: right; }     /* left, center, right, justify */
+.tight { font-size: 2rem; letter-spacing: -0.02em; }
+</textarea>
+<p>Avoid <code>text-align: justify</code> on the web: without the careful hyphenation books use, it leaves ugly gaps between words.</p>
+
+<h2>Styling links</h2>
+<p>Links have several states, and each should look a little different. Write them in this order, because of the cascade (they have equal specificity, so later wins):</p>
+<textarea class="code" data-lang="css" data-run data-height="150px" data-html='<p>Read <a href="#">our story</a>, or press Tab to <a href="#">focus this link</a>.</p>'>
+a {
+  color: #0b62c4;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;       /* moves the underline down a little */
+}
+a:visited { color: #6b3fa0; }
+a:hover   { color: #063f80; text-decoration-color: orange; }
+a:focus-visible { outline: 3px solid orange; outline-offset: 2px; }
+</textarea>
+<p>Keep links underlined inside paragraphs. Colour alone isn't enough to show something's a link, especially for colour-blind people. In menus and buttons, where it's obvious, you can remove the underline with <code>text-decoration: none</code>.</p>
+
+<h2>Styling lists</h2>
+<textarea class="code" data-lang="css" data-run data-height="230px" data-html='<ul class="ticks"><li>Free delivery</li><li>30-day returns</li><li>Friendly support</li></ul><ul class="plain"><li><a href="#">Home</a></li><li><a href="#">About</a></li></ul>'>
+.ticks {
+  list-style: none;          /* remove the bullets */
+  padding-left: 0;           /* and the space they used */
+}
+.ticks li::before {
+  content: "✔ ";
+  color: seagreen;
+}
+
+.plain { list-style: none; padding: 0; margin: 0; }   /* for menus */
+</textarea>
+<p>You can also change the bullet: <code>list-style-type: square</code>, or <code>list-style-type: "→ "</code>, or for numbered lists <code>upper-roman</code>. And <code>li::marker { color: tomato; }</code> styles the bullet or number itself.</p>
+
+<h2>A base stylesheet</h2>
+<p>Putting this lesson and the last one together, here's a pleasant starting point for any site. Copy it into your <code>styles.css</code>, then adjust the fonts and colours to your taste:</p>
+<textarea class="code" data-lang="css" data-run data-height="380px" data-file="styles.css" data-html='<main><h1>Biscuit&#39;s Bakery</h1><p>Fresh bread every morning, from 7am. Our sourdough takes three days to make, and our cinnamon buns are usually gone by ten. <a href="#">See the menu</a>.</p><h2>Opening hours</h2><ul><li>Monday to Saturday: 7am to 3pm</li><li>Sunday: closed</li></ul><p><label for="e">Email</label> <input id="e"> <button>Subscribe</button></p></main>'>
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: #222;
+  background-color: #fffdf8;
+}
+
+main {
+  max-width: 65ch;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+h1, h2, h3 {
+  font-family: Georgia, serif;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+a { color: #b45309; text-underline-offset: 3px; }
+a:hover { color: #7c2d12; }
+
+img { max-width: 100%; height: auto; }      /* images never overflow their container */
+
+button, input, select, textarea { font: inherit; }
+</textarea>
+<p>One new line there: <code>img { max-width: 100%; height: auto; }</code> stops large images from spilling out of narrow screens, while keeping their shape. Every site needs it.</p>
+
+<div class="callout mistake"><span class="label">Common mistakes</span><ul>
+<li><strong>No fallback</strong> in a font stack: always end with <code>serif</code>, <code>sans-serif</code> or <code>monospace</code>.</li>
+<li><strong>Too many fonts and weights</strong>: slow and messy. Two families, two or three weights.</li>
+<li><strong>Tiny or low-contrast text.</strong></li>
+<li><strong>Full-width lines</strong> on big screens: limit with <code>max-width</code>.</li>
+<li><strong>Removing underlines from links in text.</strong></li>
+</ul></div>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li><code>font-family</code> takes a stack ending in a generic family; add web fonts with a <code>&lt;link&gt;</code> from Google Fonts.</li>
+<li><code>font-size</code> in <code>rem</code>; <code>font-weight</code> 400 normal, 700 bold.</li>
+<li>Readable text: <code>line-height: 1.6</code> (no unit), <code>max-width: 65ch</code>, good contrast.</li>
+<li><code>text-transform</code>, <code>letter-spacing</code>, <code>text-align</code>, <code>text-wrap: balance</code>.</li>
+<li>Style links in order: base, <code>:visited</code>, <code>:hover</code>, <code>:focus-visible</code>; keep them underlined in text.</li>
+<li><code>list-style: none; padding: 0</code> for unstyled lists.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2><ol>
+<li>Pick two fonts from Google Fonts (one for headings, one for body text) and add them to your own site.</li>
+<li>Copy the base stylesheet into your <code>styles.css</code>, and change its colours to suit your site.</li>
+<li>Turn the list in your site's <code>&lt;nav&gt;</code> into a plain list with no bullets, and links with no underline that change colour on hover.</li>
+<li>Look at a news or blog site you like. In DevTools, find its body font, size, line height and maximum line length.</li>
+</ol></section>
+
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>Why end a font stack with <code>sans-serif</code> or <code>serif</code>?</summary>If none of the named fonts is available, the browser still uses a font of the right general style.</details>
+<details><summary>Why write <code>line-height: 1.6</code> without a unit?</summary>A unitless line height is a multiple of each element's own font size, so it stays in proportion for headings and small text alike.</details>
+<details><summary>What does <code>max-width: 65ch</code> do for a paragraph?</summary>Limits its lines to around 65 characters, a comfortable length to read.</details>
+</section>
+</article></main>
+<script src="assets/lessons.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>
