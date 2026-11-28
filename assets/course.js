@@ -191,10 +191,57 @@
     ts.typescriptDefaults.setCompilerOptions(base);
     ts.typescriptDefaults.setDiagnosticsOptions({ noSemanticValidation: false, noSyntaxValidation: false, diagnosticCodesToIgnore: [1375, 1378, 6133, 6196] });
     ts.typescriptDefaults.setEagerModelSync(true);
+    ts.typescriptDefaults.addExtraLib(VUE_TYPES, "file:///vue-shim.d.ts");
     ts.javascriptDefaults.setCompilerOptions({ ...base, allowJs: true, checkJs: false });
     // Plain JS editors only flag syntax mistakes; type checking is TypeScript's job.
     ts.javascriptDefaults.setDiagnosticsOptions({ noSemanticValidation: true, noSyntaxValidation: false });
   }
+
+  // A compact version of Vue's types for the in-browser Vue examples (the real .d.ts files are too big to load here).
+  const VUE_TYPES = `declare module "vue" {
+  export interface Ref<T = any> { value: T }
+  export interface ComputedRef<T = any> { readonly value: T }
+  export function ref<T>(value: T): Ref<T>;
+  export function ref<T = any>(): Ref<T | undefined>;
+  export function shallowRef<T>(value: T): Ref<T>;
+  export function computed<T>(getter: () => T): ComputedRef<T>;
+  export function computed<T>(options: { get: () => T; set: (value: T) => void }): Ref<T>;
+  export function reactive<T extends object>(target: T): T;
+  export function readonly<T extends object>(target: T): Readonly<T>;
+  export function toRefs<T extends object>(target: T): { [K in keyof T]: Ref<T[K]> };
+  export function isRef(r: unknown): r is Ref;
+  export function unref<T>(r: T | Ref<T>): T;
+  export type WatchSource<T> = Ref<T> | ComputedRef<T> | (() => T);
+  export function watch<T>(source: WatchSource<T>, callback: (value: T, oldValue: T) => void,
+    options?: { immediate?: boolean; deep?: boolean; once?: boolean }): () => void;
+  export function watchEffect(effect: () => void): () => void;
+  export function onMounted(fn: () => void): void;
+  export function onUnmounted(fn: () => void): void;
+  export function onBeforeUnmount(fn: () => void): void;
+  export function nextTick(fn?: () => void): Promise<void>;
+  export function provide<T>(key: string | symbol, value: T): void;
+  export function inject<T>(key: string | symbol): T | undefined;
+  export function inject<T>(key: string | symbol, fallback: T): T;
+  export interface SetupContext { emit: (event: string, ...args: any[]) => void; slots: any; attrs: any; expose: (exposed?: object) => void }
+  export interface ComponentOptions {
+    name?: string;
+    props?: Record<string, any> | string[];
+    emits?: string[] | Record<string, any>;
+    components?: Record<string, ComponentOptions>;
+    template?: string;
+    setup?: (props: any, ctx: SetupContext) => object | void;
+    [key: string]: any;
+  }
+  export function defineComponent<T extends ComponentOptions>(options: T): T;
+  export interface App {
+    mount(selector: string | Element): unknown;
+    component(name: string, component: ComponentOptions): App;
+    use(plugin: unknown): App;
+    provide<T>(key: string | symbol, value: T): App;
+    unmount(): void;
+  }
+  export function createApp(root: ComponentOptions, rootProps?: Record<string, unknown>): App;
+}`;
 
   // ---- friendly explanations for the errors beginners hit most ----
   const RUNTIME_HINTS = [
@@ -329,10 +376,13 @@ addEventListener("error",e=>{send("error",{msg:(e.error&&e.error.name?e.error.na
 addEventListener("unhandledrejection",e=>{const r=e.reason;send("error",{msg:"Uncaught (in promise) "+(r&&r.message?(r.name?r.name+": ":"")+r.message:fmt(r))})});
 })()<\/script>`;
 
+  // Bare imports the sandboxes can resolve. Vue's browser build includes the template compiler.
+  const IMPORT_MAP = `<script type="importmap">{"imports":{"vue":"https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.esm-browser.prod.js"}}<\/script>`;
+
   function sandboxDoc(code, lang, key, html) {
     const bridge = BRIDGE(key);
     if (lang === "js" || lang === "ts") {
-      const head = `<!doctype html><meta charset="utf-8"><style>body{font:15px/1.5 system-ui,sans-serif;margin:12px;color:#1d1d1f}button,input,select{font:inherit;padding:.3em .6em}.hidden{display:none}.highlight{background:#fff3a3}.done{text-decoration:line-through;color:#888}</style>${bridge}${html || ""}\n<script type="module">\n`;
+      const head = `<!doctype html><meta charset="utf-8"><style>body{font:15px/1.5 system-ui,sans-serif;margin:12px;color:#1d1d1f}button,input,select{font:inherit;padding:.3em .6em}.hidden{display:none}.highlight{background:#fff3a3}.done{text-decoration:line-through;color:#888}</style>${IMPORT_MAP}${bridge}${html || ""}\n<script type="module">\n`;
       return { doc: head + code + "\n<\/script>", offset: head.split("\n").length - 1 };
     }
     if (lang === "jsx") {

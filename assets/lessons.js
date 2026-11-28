@@ -45,6 +45,7 @@ window.COURSE = [
     ["20-js-iterators", "Map, Set, iterators & generators"],
     ["ts-generics", "Generics & utility types"],
     ["21-js-testing-ts", "Real TypeScript projects & testing"],
+    ["vite-deep", "Vite in depth: the build tool"],
     ["p2-vanilla-app", "Weather & to-do app (TypeScript)"]
   ]},
   { part: "Part 5 — React", items: [
@@ -59,7 +60,13 @@ window.COURSE = [
     ["30-react-performance", "Performance, patterns & testing"],
     ["p3-react-app", "Full React app"]
   ]},
-  { part: "Part 6 — Three.js", items: [
+  { part: "Part 6 — Vue", items: [
+    ["vue-intro", "Meet Vue: templates & reactivity"],
+    ["vue-components", "Vue components: props, events & slots"],
+    ["vue-forms-lists", "Lists, forms, computed & watchers"],
+    ["vue-apps", "Real Vue apps: SFCs, composables, Router & Pinia"]
+  ]},
+  { part: "Part 7 — Three.js", items: [
     ["31-three-basics", "Scene, camera, renderer"],
     ["32-three-materials", "Geometry, materials & lights"],
     ["33-three-animation", "Animation loop, transforms & controls"],
@@ -72,7 +79,7 @@ window.COURSE = [
     ["p4-three-scene", "Interactive 3D scene"],
     ["40-capstone", "Milestone: mini-capstone"]
   ]},
-  { part: "Part 7 — Professional CSS & the Platform", items: [
+  { part: "Part 8 — Professional CSS & the Platform", items: [
     ["41-css-architecture", "CSS architecture: BEM, layers, modules"],
     ["42-tailwind", "Tailwind CSS & utility-first design"],
     ["43-css-advanced", "Container queries, anchor positioning, view transitions"],
@@ -80,7 +87,7 @@ window.COURSE = [
     ["45-web-vitals", "SEO, performance & Core Web Vitals"],
     ["46-svg-canvas", "SVG & Canvas 2D graphics"]
   ]},
-  { part: "Part 8 — Advanced TypeScript & JavaScript", items: [
+  { part: "Part 9 — Advanced TypeScript & JavaScript", items: [
     ["47-ts-fundamentals", "TypeScript in depth: modeling real data"],
     ["48-ts-advanced", "Advanced types: generics, mapped & conditional"],
     ["49-js-runtime", "Runtime internals: memory, GC, event loop, profiling"],
@@ -89,22 +96,27 @@ window.COURSE = [
     ["52-web-apis", "Workers, service workers, IndexedDB & PWAs"],
     ["53-security", "Web security: XSS, CSRF, CSP, auth"]
   ]},
-  { part: "Part 9 — Backend & Full-Stack", items: [
+  { part: "Part 10 — Backend & Full-Stack", items: [
     ["54-node-apis", "Node.js & building HTTP APIs"],
     ["55-databases-sql", "Databases & SQL"],
+    ["mongodb", "MongoDB: document databases"],
     ["56-api-design-auth", "API design, validation & authentication"],
-    ["57-nextjs", "Next.js: SSR, SSG & Server Components"],
+    ["57-nextjs", "Next.js: pages, routing & layouts"],
+    ["nextjs-data", "Next.js: Server Components, data & Server Actions"],
     ["58-fullstack-data", "Full-stack data: ORMs, Server Actions, caching"],
+    ["supabase", "Supabase: Postgres, auth & storage as a service"],
+    ["firebase", "Firebase: Firestore, Auth & Hosting"],
     ["59-realtime", "Real-time: WebSockets & multiplayer state"],
+    ["deploy-render", "Deploying full-stack apps with Render"],
     ["p5-fullstack", "Production full-stack app"]
   ]},
-  { part: "Part 10 — Advanced React", items: [
+  { part: "Part 11 — Advanced React", items: [
     ["60-react19", "React 19: Server Components, actions, Suspense"],
     ["61-react-architecture", "Advanced state & architecture"],
     ["62-design-systems", "Design systems & component libraries"],
     ["63-react-delivery", "Testing pyramid, E2E & quality gates"]
   ]},
-  { part: "Part 11 — Advanced 3D & Graphics", items: [
+  { part: "Part 12 — Advanced 3D & Graphics", items: [
     ["64-r3f-architecture", "Advanced R3F architecture"],
     ["65-procedural", "Procedural generation, noise & terrain"],
     ["66-shaders-advanced", "Advanced shaders: SDFs, raymarching, GPGPU"],
@@ -114,9 +126,11 @@ window.COURSE = [
     ["70-webxr-audio", "WebXR, spatial audio & 3D UX"],
     ["p6-production-3d", "Production 3D experience"]
   ]},
-  { part: "Part 12 — Professional Practice", items: [
+  { part: "Part 13 — Professional Practice", items: [
     ["71-git-teams", "Git workflows, code review & monorepos"],
     ["72-cicd-deploy", "CI/CD, Docker, cloud & edge deployment"],
+    ["cloud-aws", "Cloud computing with AWS"],
+    ["cloud-gcp", "Cloud computing with Google Cloud"],
     ["73-observability", "Observability, monitoring & analytics"],
     ["74-ai-apps", "Building AI features into web apps"],
     ["75-clean-code", "Clean code, refactoring & documentation"],

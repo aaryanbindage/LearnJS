@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real Vue apps</title>
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body data-slug="vue-apps">
+<main><article>
+<h1>Real Vue apps: SFCs, composables, Router &amp; Pinia</h1>
+<p class="lede">Time to move from in-page examples to a real Vue project on your computer. You'll create one with the official tool, write components as <code>.vue</code> files, share logic with <dfn>composables</dfn>, add pages with Vue Router, and share state across the whole app with Pinia. These are the tools almost every Vue project uses.</p>
+
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Create a Vue + TypeScript project and understand its files.</li>
+<li>Write Single-File Components with <code>&lt;script setup lang="ts"&gt;</code>.</li>
+<li>Extract reusable logic into composables.</li>
+<li>Add pages and navigation with Vue Router.</li>
+<li>Share app-wide state with a Pinia store.</li>
+<li>Know where Nuxt fits, and how Vue and React compare.</li>
+</ul><p class="time">About 75 minutes, mostly on your own computer.</p></section>
+
+<h2>Step 1: create a project</h2>
+<p>Vue's official project creator is <code>create-vue</code>, which uses Vite underneath. In your terminal:</p>
+<textarea class="code" data-lang="bash">
+npm create vue@latest
+</textarea>
+<p>It asks some questions. For this lesson, answer:</p>
+<ul>
+<li>Project name: <code>vue-shop</code></li>
+<li>Features: select <strong>TypeScript</strong>, <strong>Router</strong>, <strong>Pinia</strong>, <strong>Vitest</strong>, <strong>ESLint</strong> and <strong>Prettier</strong> (use the arrow keys and space bar, then Enter).</li>
+</ul>
+<textarea class="code" data-lang="bash">
+cd vue-shop
+npm install
+npm run dev        # open http://localhost:5173
+</textarea>
+<p>Install Vue support in your editor so it understands <code>.vue</code> files and type-checks templates:</p>
+<div class="editor-pick"></div>
+<div data-ed="vscode"><p>Install the <em>Vue (Official)</em> extension.</p></div>
+<div data-ed="zed"><p>Install the <em>Vue</em> extension from the Extensions page.</p></div>
+
+<h3>What's in the project</h3>
+<table>
+<tr><th>Path</th><th>What it is</th></tr>
+<tr><td><code>src/main.ts</code></td><td>Creates the app, adds Pinia and the router, mounts it.</td></tr>
+<tr><td><code>src/App.vue</code></td><td>The root component: the layout around every page.</td></tr>
+<tr><td><code>src/components/</code></td><td>Reusable components.</td></tr>
+<tr><td><code>src/views/</code></td><td>One component per page (route).</td></tr>
+<tr><td><code>src/router/index.ts</code></td><td>The list of pages and their URLs.</td></tr>
+<tr><td><code>src/stores/</code></td><td>Pinia stores (shared state).</td></tr>
+<tr><td><code>vite.config.ts</code></td><td>Vite settings, with the Vue plugin and an <code>@</code> alias for <code>src</code>.</td></tr>
+</table>
+<p>One script to know: <code>npm run build</code> runs <code>vue-tsc</code> first. It's like <code>tsc</code>, but it also checks the templates in your <code>.vue</code> files.</p>
+
+<h2>Step 2: Single-File Components</h2>
+<p>A <code>.vue</code> file holds one component, with up to three parts: its logic, its template and its styles.</p>
+<textarea class="code" data-lang="html" data-file="src/components/ProductCard.vue">
+<script setup lang="ts">
+import { computed } from "vue";
+import type { Product } from "@/types";
+
+const props = defineProps<{ product: Product }>();
+const emit = defineEmits<{ add: [product: Product] }>();
+
+const price = computed(() => `£${props.product.price.toFixed(2)}`);
+</script>
+
+<template>
+  <article class="card">
+    <h3>{{ product.name }}</h3>
+    <p class="price">{{ price }}</p>
+    <button :disabled="product.stock === 0" @click="emit('add', product)">
+      {{ product.stock === 0 ? "Sold out" : "Add to cart" }}
+    </button>
+  </article>
+</template>
+
+<style scoped>
+.card { border: 1px solid #ddd; border-radius: 12px; padding: 16px; }
+.price { font-weight: bold; }
+</style>
+</textarea>
+<ul>
+<li><code>&lt;script setup lang="ts"&gt;</code>: the whole block is the <code>setup</code> function, written in TypeScript. Everything you declare at the top level (variables, functions, imported components) is automatically available in the template. No <code>return</code> needed.</li>
+<li><code>defineProps</code> and <code>defineEmits</code> are written as TypeScript types, as you saw in the components lesson. They don't need importing.</li>
+<li><code>&lt;style scoped&gt;</code>: these styles only apply to <em>this</em> component, so a <code>.card</code> class here can't clash with a <code>.card</code> elsewhere.</li>
+<li>To use another component, just import it: <code>import ProductCard from "@/components/ProductCard.vue"</code>, then write <code>&lt;ProductCard :product="p" @add="addToCart" /&gt;</code>.</li>
+</ul>
+
+<h3><code>defineModel</code>: the easy <code>v-model</code></h3>
+<p>Remember writing the <code>modelValue</code> prop and <code>update:modelValue</code> event by hand? In <code>&lt;script setup&gt;</code>, <code>defineModel</code> does it for you, giving you a ref you can just change:</p>
+<textarea class="code" data-lang="html" data-file="src/components/QuantityPicker.vue">
+<script setup lang="ts">
+const quantity = defineModel<number>({ required: true });
+</script>
+
+<template>
+  <button @click="quantity = Math.max(1, quantity - 1)">−</button>
+  {{ quantity }}
+  <button @click="quantity++">+</button>
+</template>
+
+<!-- Used like this:  <QuantityPicker v-model="qty" /> -->
+</textarea>
+
+<h2>Step 3: composables (reusable logic)</h2>
+<p>A <dfn>composable</dfn> is a function that uses Vue's reactivity (<code>ref</code>, <code>computed</code>, <code>watch</code>, <code>onMounted</code>...) and returns the result. It's how Vue shares logic between components, just like custom hooks in React. By convention, their names start with <code>use</code>. Here are two, running live:</p>
+<textarea class="code" data-lang="ts" data-run data-height="500px" data-html='<div id="app"></div>'>
+import { createApp, ref, watch, onMounted, type Ref } from "vue";
+
+// A ref that's saved to localStorage automatically
+function useLocalStorage<T>(key: string, initial: T): Ref<T> {
+  const stored = localStorage.getItem(key);
+  const value = ref(stored ? (JSON.parse(stored) as T) : initial) as Ref<T>;
+  watch(value, (v) => localStorage.setItem(key, JSON.stringify(v)), { deep: true });
+  return value;
+}
+
+// Loading state for any URL
+function useFetch<T>(url: string) {
+  const data = ref<T | null>(null);
+  const error = ref<string | null>(null);
+  const loading = ref(true);
+  onMounted(async () => {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      data.value = await res.json();
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : String(e);
+    } finally {
+      loading.value = false;
+    }
+  });
+  return { data, error, loading };
+}
+
+type User = { id: number; name: string; email: string };
+
+createApp({
+  setup() {
+    const favourite = useLocalStorage<number | null>("fav-user", null);
+    const { data: users, error, loading } = useFetch<User[]>("https://jsonplaceholder.typicode.com/users");
+    return { favourite, users, error, loading };
+  },
+  template: `
+    <p v-if="loading">Loading…</p>
+    <p v-else-if="error">Error: {{ error }}</p>
+    <ul v-else>
+      <li v-for="u in users" :key="u.id">
+        <button @click="favourite = u.id" :aria-pressed="favourite === u.id">
+          {{ favourite === u.id ? "★" : "☆" }}
+        </button>
+        {{ u.name }}
+      </li>
+    </ul>
+  `,
+}).mount("#app");
+</textarea>
+<p>In a project, each composable lives in its own file, like <code>src/composables/useFetch.ts</code>, and any component can use it. The generics (<code>useFetch&lt;User[]&gt;</code>) are the ones from the Generics lesson: the composable works for any type, and the result is fully typed. (A popular library, <strong>VueUse</strong>, has over 200 ready-made composables, including both of these.)</p>
+
+<h2>Step 4: pages with Vue Router</h2>
+<p>Vue Router maps URLs to page components, and switches between them without reloading the page. The project already has it set up; this is how it looks:</p>
+<textarea class="code" data-lang="ts" data-file="src/router/index.ts">
+import { createRouter, createWebHistory } from "vue-router";
+import HomeView from "@/views/HomeView.vue";
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes: [
+    { path: "/", name: "home", component: HomeView },
+    // Loaded only when visited ("lazy loading"): keeps the first download small
+    { path: "/cart", name: "cart", component: () => import("@/views/CartView.vue") },
+    // :id is a parameter: /products/7 shows product 7
+    { path: "/products/:id", name: "product", component: () => import("@/views/ProductView.vue") },
+    // Anything else: a 404 page
+    { path: "/:pathMatch(.*)*", component: () => import("@/views/NotFoundView.vue") },
+  ],
+});
+
+export default router;
+</textarea>
+<textarea class="code" data-lang="html" data-file="src/App.vue">
+<script setup lang="ts">
+import { RouterLink, RouterView } from "vue-router";
+</script>
+
+<template>
+  <nav>
+    <RouterLink to="/">Shop</RouterLink>
+    <RouterLink to="/cart">Cart</RouterLink>
+  </nav>
+  <main>
+    <RouterView />   <!-- the current page appears here -->
+  </main>
+</template>
+</textarea>
+<textarea class="code" data-lang="html" data-file="src/views/ProductView.vue">
+<script setup lang="ts">
+import { computed } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { useCartStore } from "@/stores/cart";
+import { products } from "@/data";
+
+const route = useRoute();
+const router = useRouter();
+const cart = useCartStore();
+
+const product = computed(() => products.find((p) => p.id === Number(route.params.id)));
+
+function buy() {
+  if (!product.value) return;
+  cart.add(product.value);
+  router.push("/cart");        // navigate from code
+}
+</script>
+
+<template>
+  <section v-if="product">
+    <h1>{{ product.name }}</h1>
+    <button @click="buy">Buy now</button>
+  </section>
+  <p v-else>Product not found.</p>
+</template>
+</textarea>
+<ul>
+<li><code>&lt;RouterLink to="..."&gt;</code> instead of <code>&lt;a href&gt;</code>: it changes the page without a full reload. The active link automatically gets a CSS class (<code>router-link-active</code>) for styling.</li>
+<li><code>&lt;RouterView /&gt;</code> is where the current page's component is shown.</li>
+<li><code>useRoute()</code> gives you the current URL's details (<code>route.params.id</code>, <code>route.query</code>); <code>useRouter()</code> lets you navigate in code.</li>
+</ul>
+
+<h2>Step 5: shared state with Pinia</h2>
+<p>Props and events work well between a parent and its children. But the cart is needed by the product page, the cart page and the cart count in the navigation bar. For state shared across the whole app, Vue uses <strong>Pinia</strong>, the official store library. A store looks just like a composable, which makes it easy to learn:</p>
+<textarea class="code" data-lang="ts" data-file="src/stores/cart.ts">
+import { defineStore } from "pinia";
+import { ref, computed } from "vue";
+import type { Product } from "@/types";
+
+type CartLine = { product: Product; qty: number };
+
+export const useCartStore = defineStore("cart", () => {
+  const lines = ref<CartLine[]>([]);
+
+  const count = computed(() => lines.value.reduce((n, l) => n + l.qty, 0));
+  const total = computed(() => lines.value.reduce((sum, l) => sum + l.product.price * l.qty, 0));
+
+  function add(product: Product) {
+    const line = lines.value.find((l) => l.product.id === product.id);
+    if (line) line.qty++;
+    else lines.value.push({ product, qty: 1 });
+  }
+  function remove(id: number) {
+    lines.value = lines.value.filter((l) => l.product.id !== id);
+  }
+
+  return { lines, count, total, add, remove };
+});
+</textarea>
+<textarea class="code" data-lang="html" data-file="Any component">
+<script setup lang="ts">
+import { useCartStore } from "@/stores/cart";
+const cart = useCartStore();     // the same store everywhere in the app
+</script>
+
+<template>
+  <RouterLink to="/cart">Cart ({{ cart.count }})</RouterLink>
+</template>
+</textarea>
+<p>Every component that calls <code>useCartStore()</code> gets the <em>same</em> store, and they all update together. The store's refs become state, its computeds become "getters", and its functions become "actions". Pinia also works with Vue's browser DevTools extension, where you can watch the state change.</p>
+
+<h2>Testing a component</h2>
+<p>The project includes Vitest and <strong>Vue Test Utils</strong>, which mounts a component in a fake page so you can click it and check the result:</p>
+<textarea class="code" data-lang="ts" data-file="src/components/__tests__/QuantityPicker.spec.ts">
+import { describe, it, expect } from "vitest";
+import { mount } from "@vue/test-utils";
+import QuantityPicker from "../QuantityPicker.vue";
+
+describe("QuantityPicker", () => {
+  it("emits the new quantity when + is clicked", async () => {
+    const wrapper = mount(QuantityPicker, { props: { modelValue: 2 } });
+    await wrapper.findAll("button")[1].trigger("click");
+    expect(wrapper.emitted("update:modelValue")?.[0]).toEqual([3]);
+  });
+
+  it("never goes below 1", async () => {
+    const wrapper = mount(QuantityPicker, { props: { modelValue: 1 } });
+    await wrapper.findAll("button")[0].trigger("click");
+    expect(wrapper.emitted("update:modelValue")?.[0]).toEqual([1]);
+  });
+});
+</textarea>
+
+<h2>Nuxt: Vue's Next.js</h2>
+<p><strong>Nuxt</strong> is to Vue what Next.js (coming up in Part 10) is to React: a framework built on top that adds file-based routing (a file in <code>pages/</code> becomes a page), server-side rendering for speed and SEO, and server API routes, all in one project. Start with <code>npm create nuxt@latest</code>. Use plain Vue + Vite for apps behind a login; consider Nuxt for public sites that need to load fast and rank well in search engines.</p>
+
+<h2>Vue or React?</h2>
+<table>
+<tr><th></th><th>Vue</th><th>React</th></tr>
+<tr><td>Templates</td><td>HTML with directives (<code>v-if</code>, <code>v-for</code>)</td><td>JSX: JavaScript with HTML-like syntax</td></tr>
+<tr><td>Changing state</td><td>Change it directly: <code>count.value++</code></td><td>Call a setter: <code>setCount(c =&gt; c + 1)</code></td></tr>
+<tr><td>Re-rendering</td><td>Vue tracks exactly what each part uses</td><td>The component function runs again</td></tr>
+<tr><td>Official extras</td><td>Router, Pinia, devtools, all from the Vue team</td><td>Choose from many community libraries</td></tr>
+<tr><td>Full-stack framework</td><td>Nuxt</td><td>Next.js</td></tr>
+<tr><td>Jobs</td><td>Many, especially in Europe and Asia</td><td>The most job listings overall</td></tr>
+</table>
+<p>Both are excellent, and the ideas (components, props, events, state, derived values, effects) transfer directly. Knowing both makes you a better developer in each.</p>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li><code>npm create vue@latest</code> creates a Vite + Vue project; pick TypeScript, Router, Pinia, Vitest.</li>
+<li><code>.vue</code> files: <code>&lt;script setup lang="ts"&gt;</code>, <code>&lt;template&gt;</code>, <code>&lt;style scoped&gt;</code>. <code>defineProps</code>, <code>defineEmits</code>, <code>defineModel</code>.</li>
+<li>Composables (<code>useSomething</code>) share reactive logic between components.</li>
+<li>Vue Router: a routes array, <code>&lt;RouterLink&gt;</code>, <code>&lt;RouterView&gt;</code>, <code>useRoute</code>, <code>useRouter</code>.</li>
+<li>Pinia: <code>defineStore</code> for app-wide state, used with <code>useXStore()</code> anywhere.</li>
+<li><code>vue-tsc</code> type-checks templates; Nuxt adds server rendering and file-based routes.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice: a mini shop</h2><ol>
+<li>In your <code>vue-shop</code> project, create a <code>Product</code> type and a list of six products in <code>src/data.ts</code>.</li>
+<li>Show them on the home page with a <code>ProductCard</code> component.</li>
+<li>Add the cart store, an "Add to cart" button on each card, and a cart count in the navigation.</li>
+<li>Create the cart page: list each line with a <code>QuantityPicker</code>, a remove button and the total.</li>
+<li>Add a product detail page at <code>/products/:id</code>.</li>
+<li>Save the cart to <code>localStorage</code> (hint: a <code>watch</code> inside the store, or your <code>useLocalStorage</code> composable).</li>
+<li>Write two Vitest tests for the cart store's <code>add</code> and <code>total</code>. Commit, and publish with <code>npm run build</code>.</li>
+</ol></section>
+
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>Why don't you need <code>return</code> in <code>&lt;script setup&gt;</code>?</summary>Everything declared at the top level of a <code>&lt;script setup&gt;</code> block is automatically available to the template.</details>
+<details><summary>What does <code>scoped</code> do on a <code>&lt;style&gt;</code>?</summary>Limits those CSS rules to that component's own elements.</details>
+<details><summary>Composable or Pinia store: which for "fetch data with a loading state"? For "the logged-in user, used on every page"?</summary>Fetching with a loading state: a composable (each component gets its own copy). The logged-in user: a Pinia store (one shared copy for the whole app).</details>
+</section>
+</article></main>
+<script src="assets/lessons.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vite in depth</title>
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body data-slug="vite-deep">
+<main><article>
+<h1>Vite in depth: the build tool</h1>
+<p class="lede">You've already used Vite to start a TypeScript project. React, Vue, Svelte and most modern front-end projects use it too, so it's worth understanding properly. In this lesson you'll learn what a build tool actually does, how Vite's dev server and production build differ, and how to use its most important features: imports, environment variables and configuration.</p>
+
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Understand why web projects need a build tool at all.</li>
+<li>Know the difference between <code>npm run dev</code> and <code>npm run build</code>.</li>
+<li>Import CSS, images, JSON and npm packages, and know when to use <code>public/</code>.</li>
+<li>Use environment variables safely, with TypeScript types.</li>
+<li>Configure Vite: plugins, a dev proxy, path aliases and the <code>base</code> path.</li>
+<li>Build and publish a site.</li>
+</ul><p class="time">About 50 minutes. You'll need the Vite TypeScript project from the previous lesson (or make a new one).</p></section>
+
+<h2>Why do we need a build tool?</h2>
+<p>Browsers understand HTML, CSS and JavaScript. But the code you want to write isn't quite that:</p>
+<ul>
+<li><strong>TypeScript</strong>: browsers can't run it. The types must be removed first.</li>
+<li><strong>npm packages</strong>: you write <code>import confetti from "canvas-confetti"</code>, but a browser doesn't know where <code>node_modules</code> is.</li>
+<li><strong>Many files</strong>: a real app has hundreds of small modules. Downloading each one separately is slow for your visitors.</li>
+<li><strong>Size</strong>: your code has comments, long variable names and spaces that help <em>you</em>, but just make the download bigger.</li>
+</ul>
+<p>A <dfn>build tool</dfn> solves all of these. It converts, finds packages, combines files (<dfn>bundling</dfn>) and shrinks them (<dfn>minifying</dfn>).</p>
+<div class="callout analogy"><span class="label">Analogy</span>Think of your source code as a kitchen full of ingredients, recipes and notes. The build tool is the chef who turns it into a finished meal, packed for delivery. Your visitors only ever get the packed meal (the <code>dist</code> folder), never the messy kitchen.</div>
+
+<h2>Two modes: dev and build</h2>
+<p>Vite works very differently while you're writing code and when you publish:</p>
+<table>
+<tr><th></th><th><code>npm run dev</code></th><th><code>npm run build</code></th></tr>
+<tr><td>For</td><td>you, while coding</td><td>your visitors</td></tr>
+<tr><td>What it does</td><td>Starts a local server. Converts each file the moment the browser asks for it.</td><td>Converts, bundles and minifies everything into a <code>dist/</code> folder.</td></tr>
+<tr><td>Speed</td><td>Starts almost instantly, however big the project</td><td>Takes a few seconds</td></tr>
+<tr><td>Changes</td><td>Appear in the browser as soon as you save</td><td>Run it again after changing code</td></tr>
+</table>
+<p>The dev server's trick is <dfn>Hot Module Replacement</dfn> (HMR): when you save a file, Vite swaps only that module in the running page. With CSS and with frameworks like React and Vue, the page updates <em>without</em> reloading, so you don't lose what you'd typed into a form.</p>
+<textarea class="code" data-lang="bash">
+npm run dev        # develop at http://localhost:5173
+npm run build      # create the dist/ folder
+npm run preview    # serve dist/ locally at http://localhost:4173, to check the real build
+</textarea>
+<div class="callout tip"><span class="label">Tip</span>Always try <code>npm run build</code> and <code>npm run preview</code> before publishing. A few problems (a wrong file path, a type error, a missing environment variable) only show up in the production build.</div>
+
+<h2>Starting a project</h2>
+<p><code>npm create vite@latest</code> asks for a project name and a template, or you can name the template directly. The ones you'll use in this course:</p>
+<textarea class="code" data-lang="bash">
+npm create vite@latest my-site -- --template vanilla-ts   # plain TypeScript (Part 4)
+npm create vite@latest my-app  -- --template react-ts     # React + TypeScript (Part 5)
+npm create vite@latest my-vue  -- --template vue-ts       # Vue + TypeScript (Part 6)
+</textarea>
+<p>(The extra <code>--</code> passes the options through npm to Vite's setup tool.) In every template, <code>index.html</code> in the project root is the starting point. Vite reads it, follows its <code>&lt;script type="module" src="/src/main.ts"&gt;</code>, and from there follows every <code>import</code>.</p>
+
+<h2>Importing things</h2>
+<p>With Vite, you can <code>import</code> much more than JavaScript. Each kind of file is handled sensibly:</p>
+<textarea class="code" data-lang="ts" data-file="src/main.ts">
+import confetti from "canvas-confetti";   // an npm package: Vite finds it in node_modules
+import "./style.css";                     // CSS: added to the page
+import logoUrl from "./assets/logo.png";  // an image: you get its final URL as a string
+import settings from "./settings.json";   // JSON: you get the parsed object (typed!)
+import poem from "./poem.txt?raw";        // ?raw: you get the file's text as a string
+
+const img = document.createElement("img");
+img.src = logoUrl;            // in the build, something like /assets/logo-4f9a2c.png
+document.body.append(img);
+
+console.log(settings.theme, poem.length);
+confetti();
+</textarea>
+<p>Notice the build renames <code>logo.png</code> to something like <code>logo-4f9a2c.png</code>. That code in the name is a <dfn>hash</dfn> of the file's contents: when the file changes, its name changes. That means browsers can safely keep (cache) old files forever, and always fetch new ones when you publish an update.</p>
+
+<h3><code>src/assets</code> or <code>public</code>?</h3>
+<table>
+<tr><th>Folder</th><th>How you use it</th><th>Use it for</th></tr>
+<tr><td><code>src/assets/</code></td><td><code>import</code> it in code; Vite processes and hashes it</td><td>Almost everything: images, fonts, icons used by your code</td></tr>
+<tr><td><code>public/</code></td><td>Copied as-is; refer to it by path, like <code>/favicon.svg</code></td><td>Files that must keep an exact name: <code>favicon.ico</code>, <code>robots.txt</code>, 3D models loaded by URL</td></tr>
+</table>
+
+<h2>Environment variables</h2>
+<p>Some values differ between your computer and the live site, such as the address of your API. Put them in a file called <code>.env</code> in the project root:</p>
+<textarea class="code" data-lang="bash" data-file=".env">
+VITE_API_URL=http://localhost:3000
+VITE_APP_NAME=Weather dashboard
+</textarea>
+<textarea class="code" data-lang="ts" data-file="src/api.ts">
+const API = import.meta.env.VITE_API_URL;      // "http://localhost:3000"
+
+export async function getTodos() {
+  const res = await fetch(`${API}/todos`);
+  return res.json();
+}
+
+// Built-in values Vite always provides:
+console.log(import.meta.env.MODE);   // "development" or "production"
+console.log(import.meta.env.DEV);    // true while running npm run dev
+console.log(import.meta.env.PROD);   // true in the build
+</textarea>
+<ul>
+<li>Only variables starting with <code>VITE_</code> are available in your code. That prefix is a safety net, so other settings on your computer aren't accidentally included.</li>
+<li>Vite loads extra files depending on the mode: <code>.env.production</code> is used by <code>npm run build</code>, <code>.env.development</code> by <code>npm run dev</code>. <code>.env.local</code> is for your own machine only; it's in <code>.gitignore</code>.</li>
+<li>Environment variables are read when Vite starts. After editing <code>.env</code>, stop the dev server (<kbd>Ctrl</kbd> + <kbd>C</kbd>) and start it again.</li>
+</ul>
+<div class="callout warn"><span class="label">Never put secrets here</span>Everything in <code>import.meta.env</code> is copied into the JavaScript your visitors download. Anyone can read it in DevTools. A public API address is fine. A password, a database connection string or a secret API key is <strong>not</strong>. Secrets belong on a server, which you'll build in Part 10.</div>
+
+<h3>Giving your variables types</h3>
+<p>By default TypeScript only knows Vite's built-in variables. Describe your own in <code>src/vite-env.d.ts</code> (the template creates this file), and you get autocomplete and typo-checking:</p>
+<textarea class="code" data-lang="ts" data-file="src/vite-env.d.ts">
+/// <reference types="vite/client" />
+
+interface ImportMetaEnv {
+  readonly VITE_API_URL: string;
+  readonly VITE_APP_NAME: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
+</textarea>
+<p>This uses <dfn>declaration merging</dfn> from the TypeScript in depth lesson: these interfaces add to Vite's own.</p>
+
+<h2>Configuring Vite: <code>vite.config.ts</code></h2>
+<p>Vite works without any configuration. When you need to change something, create <code>vite.config.ts</code> in the project root. It's TypeScript, so you get autocomplete for every option. Here are the settings you're most likely to need:</p>
+<textarea class="code" data-lang="ts" data-file="vite.config.ts">
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";   // npm install -D @vitejs/plugin-react
+import { fileURLToPath, URL } from "node:url";
+
+export default defineConfig({
+  // 1. Plugins add features: React, Vue, PWA support, and many more
+  plugins: [react()],
+
+  // 2. A shortcut: "@/utils/date" instead of "../../../utils/date"
+  resolve: {
+    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+  },
+
+  server: {
+    port: 5173,
+    // 3. Send /api requests to your backend while developing (avoids CORS errors)
+    proxy: { "/api": "http://localhost:3000" },
+  },
+
+  // 4. Where the site will live. Needed for GitHub Pages: https://you.github.io/my-repo/
+  base: "/my-repo/",
+});
+</textarea>
+<ol class="steps">
+<li><strong>Plugins</strong> teach Vite new tricks. The React and Vue templates already include their plugin. Search "vite plugin" plus what you need; there are hundreds.</li>
+<li><strong>Aliases</strong> save you from long <code>../../</code> paths. TypeScript needs to know about them too: add <code>"paths": { "@/*": ["./src/*"] }</code> to <code>compilerOptions</code> in <code>tsconfig.json</code> (or <code>tsconfig.app.json</code>, depending on the template).</li>
+<li>A <strong>proxy</strong>: when your page at <code>localhost:5173</code> calls <code>fetch("/api/todos")</code>, Vite forwards it to your server on port 3000. The browser thinks everything comes from one address, so you don't get CORS errors.</li>
+<li><strong><code>base</code></strong>: by default Vite assumes your site lives at the root of a domain (<code>/</code>). If it lives in a sub-folder, like GitHub Pages project sites do, set <code>base</code>, or your CSS and scripts won't load.</li>
+</ol>
+<p>After changing <code>vite.config.ts</code>, Vite restarts its server by itself.</p>
+
+<h2>Publishing your site</h2>
+<p>For a front-end-only project, <code>npm run build</code> produces a <code>dist/</code> folder of plain HTML, CSS, JavaScript and assets. Any static host can serve it, and many are free:</p>
+<table>
+<tr><th>Host</th><th>How</th></tr>
+<tr><td>GitHub Pages</td><td>Set <code>base</code> to your repo name, and use a GitHub Actions workflow to build and publish (Vite's docs have one ready to copy)</td></tr>
+<tr><td>Netlify, Vercel, Cloudflare Pages</td><td>Connect your GitHub repo; they detect Vite, run the build and publish <code>dist</code> on every push</td></tr>
+<tr><td>Render</td><td>A "Static Site" with build command <code>npm run build</code> and publish directory <code>dist</code> (see the Render lesson in Part 10)</td></tr>
+</table>
+<div class="callout"><span class="label">Single-page apps and refresh</span>If your app has its own routes (like <code>/settings</code>, with React Router or Vue Router), the host must send <code>index.html</code> for every path. Otherwise refreshing on <code>/settings</code> gives a 404. Each host has a "rewrite" or "redirect" setting for this; look for "SPA" in its docs.</div>
+
+<h2>Vite and Vitest</h2>
+<p>Vitest, the test runner from the previous lesson, is built on Vite. It reads the same <code>vite.config.ts</code>, so aliases, plugins and environment variables work in your tests too. You can add test settings to the same file under a <code>test</code> key.</p>
+
+<div class="callout mistake"><span class="label">Common mistakes</span><ul>
+<li><strong>Opening <code>dist/index.html</code> by double-clicking it</strong>: it won't work, because modules need a server. Use <code>npm run preview</code>.</li>
+<li><strong>Forgetting the <code>VITE_</code> prefix</strong>: the variable is <code>undefined</code> in your code.</li>
+<li><strong>Not restarting</strong> after editing <code>.env</code>.</li>
+<li><strong>Secrets in <code>.env</code></strong> used by front-end code: they end up public.</li>
+<li><strong>Blank page on GitHub Pages</strong>: you forgot to set <code>base</code>.</li>
+<li><strong>Thinking the dev server checks types</strong>: it doesn't. Run <code>npx tsc --noEmit</code> or <code>npm run build</code>.</li>
+</ul></div>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li>A build tool converts TypeScript, resolves npm imports, bundles and minifies.</li>
+<li><code>npm run dev</code>: instant server with HMR, for you. <code>npm run build</code>: optimised <code>dist/</code>, for visitors. <code>npm run preview</code>: check the build.</li>
+<li>Import CSS, images, JSON and <code>?raw</code> text. Hashed file names make caching safe. <code>public/</code> keeps exact names.</li>
+<li><code>.env</code> with <code>VITE_</code>-prefixed names, read as <code>import.meta.env.VITE_X</code>, typed in <code>vite-env.d.ts</code>. Never secrets.</li>
+<li><code>vite.config.ts</code>: <code>plugins</code>, <code>resolve.alias</code>, <code>server.proxy</code>, <code>base</code>.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2><ol>
+<li>In your Vite project, add an image to <code>src/assets</code>, import it and show it. Run <code>npm run build</code> and find the hashed file in <code>dist/assets</code>.</li>
+<li>Add <code>VITE_APP_NAME</code> to <code>.env</code>, type it in <code>vite-env.d.ts</code>, and use it as the page heading. Then misspell it in your code and check TypeScript catches it.</li>
+<li>Set up the <code>@</code> alias (both in <code>vite.config.ts</code> and <code>tsconfig</code>) and change an import to use it.</li>
+<li>Publish your Weather &amp; to-do app (Project 2) to GitHub Pages or Netlify.</li>
+</ol></section>
+
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>Why does the build give files names like <code>index-8c1d2f.js</code>?</summary>The hash changes whenever the file's contents change, so browsers can cache files for a long time and still always get new versions after an update.</details>
+<details><summary>Is it safe to put an API secret in <code>VITE_SECRET</code>?</summary>No. Every <code>VITE_</code> variable used in your code is copied into the JavaScript bundle that visitors download.</details>
+<details><summary>What does the dev proxy solve?</summary>It forwards requests like <code>/api/...</code> from the Vite server to your backend, so the browser sees one origin and you avoid CORS problems while developing.</details>
+</section>
+</article></main>
+<script src="assets/lessons.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

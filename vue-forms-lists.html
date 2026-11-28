@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lists, forms, computed &amp; watchers</title>
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body data-slug="vue-forms-lists">
+<main><article>
+<h1>Lists, forms, computed &amp; watchers</h1>
+<p class="lede">Most apps are lists of things you can add to, filter and edit, plus forms. In this lesson you'll render lists with <code>v-for</code>, handle every kind of form input, react to changes with <code>watch</code>, and load data when a component appears. You'll finish by rebuilding the to-do app from Part 4, in Vue and TypeScript.</p>
+
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Render lists with <code>v-for</code> and <code>:key</code>.</li>
+<li>Add, update, filter and remove items in a typed list.</li>
+<li>Bind checkboxes, radio buttons and selects with <code>v-model</code>.</li>
+<li>Run code when data changes with <code>watch</code>, and when a component starts with <code>onMounted</code>.</li>
+<li>Build a complete to-do app in Vue.</li>
+</ul><p class="time">About 60 minutes.</p></section>
+
+<h2>Rendering lists: <code>v-for</code></h2>
+<textarea class="code" data-lang="ts" data-run data-html='<div id="app"></div>'>
+import { createApp, ref } from "vue";
+
+type Fruit = { id: number; name: string; price: number };
+
+createApp({
+  setup() {
+    const fruits = ref<Fruit[]>([
+      { id: 1, name: "Apple", price: 0.5 },
+      { id: 2, name: "Banana", price: 0.25 },
+      { id: 3, name: "Cherry", price: 3 },
+    ]);
+    return { fruits };
+  },
+  template: `
+    <ul>
+      <li v-for="fruit in fruits" :key="fruit.id">
+        {{ fruit.name }}: £{{ fruit.price.toFixed(2) }}
+      </li>
+    </ul>
+    <p v-if="fruits.length === 0">No fruit.</p>
+  `,
+}).mount("#app");
+</textarea>
+<ul>
+<li><code>v-for="fruit in fruits"</code> repeats the element once per item, with <code>fruit</code> set to each item in turn.</li>
+<li><code>:key</code> gives each element a unique, stable ID, so Vue can tell items apart when the list changes (exactly like <code>key</code> in React). Use an ID from your data, not the position in the list.</li>
+<li>Need the position too? <code>v-for="(fruit, index) in fruits"</code>.</li>
+</ul>
+
+<h2>Changing lists</h2>
+<p>In Vue you change arrays with the normal methods (<code>push</code>, <code>splice</code>) or replace them with <code>filter</code> and <code>map</code>. Vue notices either way. (React needed you to make a new array every time; Vue doesn't.)</p>
+<textarea class="code" data-lang="ts" data-run data-html='<div id="app"></div>'>
+import { createApp, ref } from "vue";
+
+type Item = { id: number; text: string };
+
+createApp({
+  setup() {
+    const items = ref<Item[]>([{ id: 1, text: "Milk" }]);
+    const newText = ref("");
+    let nextId = 2;
+
+    function add() {
+      const text = newText.value.trim();
+      if (!text) return;
+      items.value.push({ id: nextId++, text });   // changing the array directly is fine
+      newText.value = "";
+    }
+    function remove(id: number) {
+      items.value = items.value.filter((i) => i.id !== id);
+    }
+    return { items, newText, add, remove };
+  },
+  template: `
+    <form @submit.prevent="add">
+      <input v-model="newText" placeholder="Add to shopping list">
+      <button>Add</button>
+    </form>
+    <ul>
+      <li v-for="item in items" :key="item.id">
+        {{ item.text }} <button @click="remove(item.id)" aria-label="Remove">✕</button>
+      </li>
+    </ul>
+  `,
+}).mount("#app");
+</textarea>
+
+<h3>Filtering with <code>computed</code></h3>
+<p>Never filter inside the template, and never keep a second, filtered copy of the list. Use a <code>computed</code>:</p>
+<textarea class="code" data-lang="ts" data-run data-html='<div id="app"></div>'>
+import { createApp, ref, computed } from "vue";
+
+createApp({
+  setup() {
+    const countries = ["Brazil", "Canada", "Chile", "China", "Denmark", "Egypt", "France", "Ghana", "India", "Japan"];
+    const search = ref("");
+    const matches = computed(() =>
+      countries.filter((c) => c.toLowerCase().includes(search.value.trim().toLowerCase()))
+    );
+    return { search, matches };
+  },
+  template: `
+    <input v-model="search" placeholder="Search countries" type="search">
+    <p>{{ matches.length }} match{{ matches.length === 1 ? "" : "es" }}</p>
+    <ul><li v-for="c in matches" :key="c">{{ c }}</li></ul>
+  `,
+}).mount("#app");
+</textarea>
+
+<h2>Every kind of input</h2>
+<p><code>v-model</code> adapts to the input type. Try each control and watch the data on the right update:</p>
+<textarea class="code" data-lang="ts" data-run data-html='<div id="app"></div>'>
+import { createApp, reactive } from "vue";
+
+type Order = {
+  size: "small" | "medium" | "large";
+  toppings: string[];
+  crust: string;
+  notes: string;
+  gift: boolean;
+};
+
+createApp({
+  setup() {
+    const order = reactive<Order>({ size: "medium", toppings: [], crust: "thin", notes: "", gift: false });
+    return { order, allToppings: ["cheese", "mushroom", "olives", "peppers"] };
+  },
+  template: `
+    <div style="display:flex;gap:24px;flex-wrap:wrap">
+      <form @submit.prevent>
+        <p>Size:
+          <label v-for="s in ['small','medium','large']" :key="s">
+            <input type="radio" :value="s" v-model="order.size"> {{ s }}
+          </label>
+        </p>
+        <p>Toppings:
+          <label v-for="t in allToppings" :key="t">
+            <input type="checkbox" :value="t" v-model="order.toppings"> {{ t }}
+          </label>
+        </p>
+        <p><label>Crust
+          <select v-model="order.crust">
+            <option value="thin">Thin</option>
+            <option value="deep">Deep pan</option>
+            <option value="stuffed">Stuffed</option>
+          </select></label></p>
+        <p><input v-model="order.notes" placeholder="Notes for the driver"></p>
+        <p><label><input type="checkbox" v-model="order.gift"> It's a gift</label></p>
+      </form>
+      <pre style="background:#f3f1ed;padding:10px;border-radius:8px">{{ order }}</pre>
+    </div>
+  `,
+}).mount("#app");
+</textarea>
+<table>
+<tr><th>Input</th><th>Bound to</th></tr>
+<tr><td>text inputs and <code>&lt;textarea&gt;</code></td><td>a string</td></tr>
+<tr><td>one checkbox</td><td>a boolean</td></tr>
+<tr><td>several checkboxes with the same <code>v-model</code></td><td>an array of the checked <code>:value</code>s</td></tr>
+<tr><td>radio buttons</td><td>the <code>:value</code> of the selected one</td></tr>
+<tr><td><code>&lt;select&gt;</code></td><td>the selected option's value</td></tr>
+<tr><td>number / range (with <code>.number</code>)</td><td>a number</td></tr>
+</table>
+
+<h2>Reacting to changes: <code>watch</code></h2>
+<p><code>computed</code> is for calculating a value. When you want to <em>do</em> something when data changes (save it, fetch something, log), use <code>watch</code>. It's like <code>useEffect</code> with dependencies in React.</p>
+<textarea class="code" data-lang="ts" data-run data-html='<div id="app"></div>'>
+import { createApp, ref, watch } from "vue";
+
+createApp({
+  setup() {
+    const theme = ref(localStorage.getItem("theme") ?? "light");
+
+    // Runs every time theme changes, with the new and old values
+    watch(theme, (newTheme, oldTheme) => {
+      console.log(`Theme changed from ${oldTheme} to ${newTheme}`);
+      localStorage.setItem("theme", newTheme);
+      document.body.style.background = newTheme === "dark" ? "#222" : "white";
+      document.body.style.color = newTheme === "dark" ? "white" : "black";
+    });
+
+    return { theme };
+  },
+  template: `
+    <label><input type="radio" value="light" v-model="theme"> Light</label>
+    <label><input type="radio" value="dark" v-model="theme"> Dark</label>
+  `,
+}).mount("#app");
+</textarea>
+<ul>
+<li>The first argument is what to watch: a ref, or a function that returns a value (<code>() =&gt; order.size</code>).</li>
+<li>Add <code>{ immediate: true }</code> as a third argument to also run it straight away.</li>
+<li>To watch the inside of an object or array (an item's text changing), add <code>{ deep: true }</code>.</li>
+</ul>
+
+<h2>Running code when a component starts: <code>onMounted</code></h2>
+<p><code>onMounted</code> runs once the component is on the page. It's the usual place to load data:</p>
+<textarea class="code" data-lang="ts" data-run data-html='<div id="app"></div>'>
+import { createApp, ref, onMounted } from "vue";
+
+type Post = { id: number; title: string };
+type State =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "done"; posts: Post[] };
+
+createApp({
+  setup() {
+    const state = ref<State>({ status: "loading" });
+
+    onMounted(async () => {
+      try {
+        const res = await fetch("https://jsonplaceholder.typicode.com/posts?_limit=5");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        state.value = { status: "done", posts: await res.json() };
+      } catch (err) {
+        state.value = { status: "error", message: err instanceof Error ? err.message : String(err) };
+      }
+    });
+
+    return { state };
+  },
+  template: `
+    <p v-if="state.status === 'loading'">Loading…</p>
+    <p v-else-if="state.status === 'error'">Couldn't load posts: {{ state.message }}</p>
+    <ol v-else>
+      <li v-for="post in state.posts" :key="post.id">{{ post.title }}</li>
+    </ol>
+  `,
+}).mount("#app");
+</textarea>
+<p>That's the "loading / error / done" discriminated union from the TypeScript lessons, driving the template. Other lifecycle hooks include <code>onUnmounted</code> (clean up timers and listeners) and <code>onUpdated</code>.</p>
+
+<h2>Putting it together: a to-do app</h2>
+<p>Here is the to-do app from the Events lesson, in Vue: typed to-dos, add, toggle, delete, filters with counts, and saving to <code>localStorage</code>. Compare its length with the hand-written version.</p>
+<textarea class="code" data-lang="ts" data-run data-height="520px" data-html='<div id="app"></div>'>
+import { createApp, ref, computed, watch } from "vue";
+
+type Todo = { id: number; text: string; done: boolean };
+type Filter = "all" | "active" | "done";
+
+function load(): Todo[] {
+  try { return JSON.parse(localStorage.getItem("vue-todos") ?? "[]"); }
+  catch { return []; }
+}
+
+createApp({
+  setup() {
+    const todos = ref<Todo[]>(load());
+    const filter = ref<Filter>("all");
+    const newText = ref("");
+
+    const visible = computed(() =>
+      filter.value === "active" ? todos.value.filter((t) => !t.done)
+      : filter.value === "done" ? todos.value.filter((t) => t.done)
+      : todos.value
+    );
+    const remaining = computed(() => todos.value.filter((t) => !t.done).length);
+
+    function add() {
+      const text = newText.value.trim();
+      if (!text) return;
+      todos.value.push({ id: Date.now(), text, done: false });
+      newText.value = "";
+    }
+    function remove(id: number) {
+      todos.value = todos.value.filter((t) => t.id !== id);
+    }
+
+    // Save whenever anything changes, including a checkbox inside an item
+    watch(todos, (value) => localStorage.setItem("vue-todos", JSON.stringify(value)), { deep: true });
+
+    const filters: Filter[] = ["all", "active", "done"];
+    return { todos, filter, filters, newText, visible, remaining, add, remove };
+  },
+  template: `
+    <h2>To-do</h2>
+    <form @submit.prevent="add">
+      <input v-model="newText" placeholder="What needs doing?" aria-label="New to-do">
+      <button>Add</button>
+    </form>
+    <p>
+      <button v-for="f in filters" :key="f" @click="filter = f"
+              :style="{ fontWeight: filter === f ? 'bold' : 'normal' }">{{ f }}</button>
+    </p>
+    <ul style="padding:0;list-style:none">
+      <li v-for="todo in visible" :key="todo.id">
+        <label :class="{ done: todo.done }">
+          <input type="checkbox" v-model="todo.done"> {{ todo.text }}
+        </label>
+        <button @click="remove(todo.id)" aria-label="Delete">✕</button>
+      </li>
+    </ul>
+    <p v-if="todos.length === 0">Nothing to do. Add something above!</p>
+    <p v-else>{{ remaining }} left</p>
+  `,
+}).mount("#app");
+</textarea>
+<p>There's no <code>render()</code> function anywhere. <code>visible</code> and <code>remaining</code> recalculate themselves; the list re-renders itself; ticking a checkbox changes <code>todo.done</code> directly through <code>v-model</code>, and the deep watcher saves it. (In these in-page editors, saved data is cleared each time you press Run. In a real project it survives reloads.)</p>
+
+<div class="callout mistake"><span class="label">Common mistakes</span><ul>
+<li><strong>Missing or index <code>:key</code></strong> on <code>v-for</code>: items can get mixed up when the list changes.</li>
+<li><strong><code>v-if</code> and <code>v-for</code> on the same element</strong>: don't. Filter with a <code>computed</code> instead.</li>
+<li><strong>Using <code>watch</code> to calculate a value</strong>: use <code>computed</code>. <code>watch</code> is for side effects.</li>
+<li><strong>Forgetting <code>{ deep: true }</code></strong> when you need to notice changes inside the items of a list.</li>
+</ul></div>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li><code>v-for="item in items" :key="item.id"</code> renders lists; <code>(item, index)</code> gives the position.</li>
+<li>Change arrays directly (<code>push</code>) or replace them (<code>filter</code>); Vue notices both.</li>
+<li>Filter and count with <code>computed</code>.</li>
+<li><code>v-model</code> works with every input type; several checkboxes bind to an array.</li>
+<li><code>watch(source, callback, { immediate, deep })</code> for side effects; <code>onMounted</code> to load data.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2><ol>
+<li>Add a "Clear completed" button to the to-do app (show it only when something is done).
+<details><summary>Show answer</summary><p>Add <code>function clearDone() { todos.value = todos.value.filter((t) =&gt; !t.done); }</code>, return it, and add <code>&lt;button v-if="remaining &lt; todos.length" @click="clearDone"&gt;Clear completed&lt;/button&gt;</code>.</p></details></li>
+<li>Add a counter to each filter button, like "active (3)". (Hint: a computed object with all three counts.)</li>
+<li>Load 10 users from <code>https://jsonplaceholder.typicode.com/users</code> in <code>onMounted</code>, show them in a list with a search box that filters by name.</li>
+<li>Make the to-do text editable: double-click an item to show an input instead of the label.</li>
+</ol></section>
+
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>Why should <code>:key</code> be an ID, not the index?</summary>If items are added, removed or reordered, the index of each item changes, so Vue might reuse the wrong element (and its state). An ID stays with its item.</details>
+<details><summary><code>computed</code> or <code>watch</code>: which for "the number of unread messages"? For "save the draft when it changes"?</summary>Unread count: <code>computed</code> (it's a value). Saving the draft: <code>watch</code> (it's an action).</details>
+<details><summary>What does <code>{ deep: true }</code> do?</summary>Makes a watcher fire when something <em>inside</em> the watched object or array changes, not only when it's replaced.</details>
+</section>
+</article></main>
+<script src="assets/lessons.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

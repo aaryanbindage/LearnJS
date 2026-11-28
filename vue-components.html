@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vue components</title>
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body data-slug="vue-components">
+<main><article>
+<h1>Vue components: props, events &amp; slots</h1>
+<p class="lede">Real apps are built from many small components, each with one job. In this lesson you'll split a UI into Vue components, pass data <em>down</em> into them with props, send messages back <em>up</em> with events, and pass whole chunks of HTML in with slots.</p>
+
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Define components and use them inside other components.</li>
+<li>Pass data into a component with <strong>props</strong>, and type them.</li>
+<li>Send messages to the parent with <strong>emitted events</strong>.</li>
+<li>Use <code>v-model</code> on your own components.</li>
+<li>Pass content into a component with <strong>slots</strong>.</li>
+</ul><p class="time">About 50 minutes.</p></section>
+
+<h2>Your first component</h2>
+<p>A component is an object with a template and (usually) a <code>setup</code> function. To use it inside another component, list it under <code>components</code>, then write it in the template like an HTML tag:</p>
+<textarea class="code" data-lang="ts" data-run data-html='<div id="app"></div>'>
+import { createApp, ref, defineComponent } from "vue";
+
+// A reusable component
+const LikeButton = defineComponent({
+  setup() {
+    const likes = ref(0);
+    return { likes };
+  },
+  template: `<button @click="likes++">♥ {{ likes }}</button>`,
+});
+
+createApp({
+  components: { LikeButton },
+  template: `
+    <p>Post one <LikeButton /></p>
+    <p>Post two <LikeButton /></p>
+    <p>Post three <LikeButton /></p>
+  `,
+}).mount("#app");
+</textarea>
+<p>Click the buttons: each <code>LikeButton</code> has its <strong>own</strong> <code>likes</code>, because <code>setup</code> runs separately for each copy. <code>defineComponent</code> doesn't change anything at runtime; it helps TypeScript understand the object. Component names use <code>PascalCase</code>, like React components.</p>
+
+<h2>Props: passing data down</h2>
+<p><dfn>Props</dfn> are the inputs of a component, like function parameters. The parent passes them as attributes; the child declares which ones it accepts:</p>
+<textarea class="code" data-lang="ts" data-run data-html='<div id="app"></div>'>
+import { createApp, defineComponent, computed } from "vue";
+
+type User = { name: string; role: "admin" | "member"; online: boolean };
+
+const UserCard = defineComponent({
+  props: {
+    user: { type: Object as () => User, required: true },
+    compact: { type: Boolean, default: false },
+  },
+  setup(props: { user: User; compact: boolean }) {
+    const initials = computed(() => props.user.name.split(" ").map((w) => w[0]).join(""));
+    return { initials };
+  },
+  template: `
+    <div style="display:flex;gap:10px;align-items:center;margin:6px 0">
+      <span style="background:#ece8ff;border-radius:50%;width:36px;height:36px;display:grid;place-items:center">{{ initials }}</span>
+      <span>
+        <strong>{{ user.name }}</strong> <span v-if="user.online">🟢</span>
+        <span v-if="!compact"><br>{{ user.role }}</span>
+      </span>
+    </div>
+  `,
+});
+
+createApp({
+  components: { UserCard },
+  setup() {
+    const ada: User = { name: "Ada Lovelace", role: "admin", online: true };
+    const grace: User = { name: "Grace Hopper", role: "member", online: false };
+    return { ada, grace };
+  },
+  template: `
+    <UserCard :user="ada" />
+    <UserCard :user="grace" compact />
+  `,
+}).mount("#app");
+</textarea>
+<ul>
+<li>The parent writes <code>:user="ada"</code>: the colon means "this is a JavaScript value", not the text "ada". <code>compact</code> on its own means <code>true</code>, like HTML's <code>disabled</code>.</li>
+<li>The child lists its props, with their type, whether they're required and a default. Vue warns in the console (in development) if a parent passes the wrong thing.</li>
+<li>Inside <code>setup</code>, use <code>props.user</code>. In the template, just <code>user</code>.</li>
+</ul>
+<div class="callout warn"><span class="label">Props are read-only</span>A child must never change its props (<code>props.user.name = "x"</code>). The data belongs to the parent. If the child wants something changed, it asks the parent, with an event. This "data down, events up" rule is the same as in React.</div>
+
+<h2>Events: sending messages up</h2>
+<p>A child component <dfn>emits</dfn> an event, and the parent listens with <code>@</code>, exactly like a click:</p>
+<textarea class="code" data-lang="ts" data-run data-html='<div id="app"></div>'>
+import { createApp, defineComponent, ref } from "vue";
+
+const Counter = defineComponent({
+  props: { label: { type: String, required: true } },
+  emits: ["change"],                      // the events this component can send
+  setup(props: { label: string }, { emit }) {
+    const n = ref(0);
+    function add(step: number) {
+      n.value += step;
+      emit("change", step);               // tell the parent
+    }
+    return { n, add };
+  },
+  template: `
+    <p>{{ label }}: {{ n }}
+      <button @click="add(-1)">−</button>
+      <button @click="add(1)">+</button>
+    </p>
+  `,
+});
+
+createApp({
+  components: { Counter },
+  setup() {
+    const total = ref(0);
+    function onChange(step: number) {
+      total.value += step;
+      console.log("A counter changed by", step);
+    }
+    return { total, onChange };
+  },
+  template: `
+    <Counter label="Apples" @change="onChange" />
+    <Counter label="Pears" @change="onChange" />
+    <p><strong>Total fruit: {{ total }}</strong></p>
+  `,
+}).mount("#app");
+</textarea>
+<ol class="steps">
+<li>The child declares <code>emits: ["change"]</code>, and calls <code>emit("change", step)</code>. The extra arguments travel with the event.</li>
+<li>The parent writes <code>@change="onChange"</code>. Vue calls <code>onChange(step)</code> with those arguments.</li>
+</ol>
+<p>Compare with React, where the parent passes a function as a prop (<code>onChange={...}</code>). The idea is the same; Vue just has a dedicated syntax for it.</p>
+
+<h2><code>v-model</code> on your own components</h2>
+<p>You've used <code>v-model</code> on inputs. It works on components too. Under the hood, <code>v-model="x"</code> on a component is short for a prop called <code>modelValue</code>, plus listening for an event called <code>update:modelValue</code>:</p>
+<textarea class="code" data-lang="ts" data-run data-html='<div id="app"></div>'>
+import { createApp, defineComponent, ref } from "vue";
+
+const StarRating = defineComponent({
+  props: { modelValue: { type: Number, required: true } },
+  emits: ["update:modelValue"],
+  template: `
+    <span>
+      <button v-for="n in 5" :key="n" @click="$emit('update:modelValue', n)"
+              style="border:0;background:none;font-size:22px;cursor:pointer"
+              :aria-label="n + ' stars'">{{ n <= modelValue ? "★" : "☆" }}</button>
+    </span>
+  `,
+});
+
+createApp({
+  components: { StarRating },
+  setup() {
+    const rating = ref(3);
+    return { rating };
+  },
+  template: `
+    <StarRating v-model="rating" />
+    <p>You rated it {{ rating }} / 5.</p>
+    <button @click="rating = 0">Clear</button>
+  `,
+}).mount("#app");
+</textarea>
+<p>(In templates you can call <code>$emit</code> directly. <code>v-for="n in 5"</code> counts from 1 to 5; you'll learn <code>v-for</code> properly in the next lesson.) In <code>.vue</code> files there's a shortcut that writes the prop and event for you, <code>defineModel()</code>, which you'll see in the last lesson of this part.</p>
+
+<h2>Slots: passing content in</h2>
+<p>Props pass <em>data</em>. Sometimes you want to pass a whole piece of template, like the body of a card or a dialog. A <code>&lt;slot&gt;</code> marks where that content goes:</p>
+<textarea class="code" data-lang="ts" data-run data-html='<div id="app"></div>'>
+import { createApp, defineComponent } from "vue";
+
+const Card = defineComponent({
+  props: { title: { type: String, required: true } },
+  template: `
+    <section style="border:1px solid #ddd;border-radius:10px;padding:10px 14px;margin:8px 0">
+      <h3 style="margin:0 0 6px">{{ title }}</h3>
+      <slot>Nothing here yet.</slot>
+      <footer v-if="$slots.footer" style="margin-top:8px;color:#666;font-size:14px">
+        <slot name="footer" />
+      </footer>
+    </section>
+  `,
+});
+
+createApp({
+  components: { Card },
+  template: `
+    <Card title="Welcome">
+      <p>Anything between the tags goes into the <strong>default slot</strong>.</p>
+      <template #footer>Updated today</template>
+    </Card>
+    <Card title="Empty card" />
+  `,
+}).mount("#app");
+</textarea>
+<ul>
+<li>A plain <code>&lt;slot&gt;</code> is the <dfn>default slot</dfn>: it receives everything between the component's tags. Text inside it is shown when nothing is passed.</li>
+<li><dfn>Named slots</dfn> (<code>&lt;slot name="footer"&gt;</code>) let you pass several pieces; the parent fills them with <code>&lt;template #footer&gt;</code>.</li>
+<li>This is like React's <code>children</code> prop.</li>
+</ul>
+
+<h2 class="ts-head">In TypeScript</h2>
+<p>In these in-page examples, props are declared twice: once for Vue (<code>props: {...}</code>, checked while running) and once for TypeScript (the type on <code>setup(props: ...)</code>). In a real <code>.vue</code> file with <code>&lt;script setup lang="ts"&gt;</code>, you write the type <strong>once</strong>, and Vue generates the rest:</p>
+<textarea class="code" data-lang="html" data-file="UserCard.vue">
+<script setup lang="ts">
+import { computed } from "vue";
+
+type User = { name: string; role: "admin" | "member"; online: boolean };
+
+// Props: just a TypeScript type. Optional props get defaults with withDefaults.
+const props = withDefaults(defineProps<{ user: User; compact?: boolean }>(), {
+  compact: false,
+});
+
+// Events: each event name with the types of its arguments
+const emit = defineEmits<{
+  select: [user: User];
+  remove: [id: number];
+}>();
+
+const initials = computed(() => props.user.name.split(" ").map((w) => w[0]).join(""));
+</script>
+
+<template>
+  <div class="card" @click="emit('select', user)">
+    <span class="avatar">{{ initials }}</span>
+    <strong>{{ user.name }}</strong>
+    <span v-if="!compact">{{ user.role }}</span>
+  </div>
+</template>
+</textarea>
+<p>With this, the editor checks both sides: a parent that forgets <code>:user</code>, passes a wrong type, or listens for an event that doesn't exist gets a red underline, and so does <code>emit('select', 42)</code>. That's a big reason Vue projects use TypeScript.</p>
+
+<div class="callout mistake"><span class="label">Common mistakes</span><ul>
+<li><strong>Forgetting the colon</strong>: <code>user="ada"</code> passes the text "ada"; <code>:user="ada"</code> passes the variable.</li>
+<li><strong>Changing a prop</strong> in the child. Emit an event instead.</li>
+<li><strong>Forgetting to register</strong> a component under <code>components</code> (in <code>.vue</code> files with <code>&lt;script setup&gt;</code>, importing it is enough).</li>
+<li><strong>Destructuring props</strong> in plain <code>setup</code> (<code>const { user } = props</code>): the value stops updating. Use <code>props.user</code>. (Vue 3.5's <code>&lt;script setup&gt;</code> makes destructuring <code>defineProps</code> safe, but <code>props.x</code> always works.)</li>
+</ul></div>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li>Components are objects with <code>setup</code> and a template; register them under <code>components</code>, use them as <code>&lt;PascalCase /&gt;</code>.</li>
+<li>Props pass data down: <code>:prop="value"</code>. They're read-only in the child.</li>
+<li>Events pass messages up: <code>emit("name", data)</code> in the child, <code>@name="handler"</code> in the parent.</li>
+<li><code>v-model</code> on a component = <code>modelValue</code> prop + <code>update:modelValue</code> event.</li>
+<li>Slots pass template content in: default <code>&lt;slot&gt;</code>, named slots with <code>&lt;template #name&gt;</code>.</li>
+<li>In <code>.vue</code> files: <code>defineProps&lt;T&gt;()</code> and <code>defineEmits&lt;T&gt;()</code> type everything once.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2>
+<textarea class="code" data-lang="ts" data-run data-html='<div id="app"></div>'>
+// Practice space
+import { createApp, defineComponent, ref } from "vue";
+
+createApp({
+  template: `<p>Edit me</p>`,
+}).mount("#app");
+</textarea>
+<ol>
+<li>Make a <code>Badge</code> component with a <code>color</code> prop and a default slot for its text. Show three badges in different colours.
+<details><summary>Show answer</summary><textarea class="code" data-lang="ts" data-run data-html='<div id="app"></div>'>
+import { createApp, defineComponent } from "vue";
+
+const Badge = defineComponent({
+  props: { color: { type: String, default: "#5b3df5" } },
+  template: `<span :style="{ background: color, color: 'white', padding: '2px 10px', borderRadius: '99px', marginRight: '6px' }"><slot /></span>`,
+});
+
+createApp({
+  components: { Badge },
+  template: `<Badge>New</Badge><Badge color="#d6455d">Sale</Badge><Badge color="#2d9d5f">In stock</Badge>`,
+}).mount("#app");
+</textarea></details></li>
+<li>Make a <code>ConfirmButton</code> that shows "Delete", then "Are you sure?" after one click, and only emits a <code>confirm</code> event on the second click. The parent logs a message when it receives it.
+<details><summary>Show answer</summary><textarea class="code" data-lang="ts" data-run data-html='<div id="app"></div>'>
+import { createApp, defineComponent, ref } from "vue";
+
+const ConfirmButton = defineComponent({
+  emits: ["confirm"],
+  setup(_props, { emit }) {
+    const asking = ref(false);
+    function click() {
+      if (asking.value) { emit("confirm"); asking.value = false; }
+      else asking.value = true;
+    }
+    return { asking, click };
+  },
+  template: `<button @click="click">{{ asking ? "Are you sure?" : "Delete" }}</button>`,
+});
+
+createApp({
+  components: { ConfirmButton },
+  setup() {
+    return { onConfirm: () => console.log("Deleted!") };
+  },
+  template: `<ConfirmButton @confirm="onConfirm" />`,
+}).mount("#app");
+</textarea></details></li>
+<li>Make a <code>ToggleSwitch</code> component that works with <code>v-model</code> (a boolean), and use it to show or hide a paragraph.</li>
+</ol></section>
+
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>A child wants to change data it received as a prop. What should it do?</summary>Emit an event, and let the parent (which owns the data) change it.</details>
+<details><summary>What does <code>v-model="rating"</code> on a component expand to?</summary><code>:modelValue="rating" @update:modelValue="rating = $event"</code>.</details>
+<details><summary>Props or slots: how would you pass a dialog's title, and its body?</summary>The title is simple data, so a prop. The body is a piece of template, so a slot.</details>
+</section>
+</article></main>
+<script src="assets/lessons.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>
