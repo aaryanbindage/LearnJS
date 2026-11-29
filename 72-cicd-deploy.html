@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lesson 72 — CI/CD, Docker & Deployment</title>
+<title>CI/CD, Docker & Deployment</title>
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body data-slug="72-cicd-deploy">
 <main><article>
-<h1>Lesson 72 — CI/CD, Docker &amp; deployment</h1>
+<h1>CI/CD, Docker &amp; deployment</h1>
 <p class="lede">Code that isn't deployed isn't a product. Learn to build, containerize, ship and roll back automatically, so releasing becomes boring and frequent instead of rare and scary.</p>
 
 <h2>Where to host what</h2>
@@ -21,6 +21,8 @@
 <tr><td>Database</td><td>Neon, Supabase, Railway, RDS, PlanetScale-like, Turso</td><td>Managed with automated backups; test restores</td></tr>
 <tr><td>Large assets</td><td>Cloudflare R2, S3 + CloudFront</td><td>Serve models/textures from a CDN with immutable caching</td></tr>
 </table>
+
+<p>Step-by-step guides: <a href="deploy-render.html">Deploying full-stack apps with Render</a> (the easiest path), <a href="cloud-aws.html">Cloud computing with AWS</a> and <a href="cloud-gcp.html">Cloud computing with Google Cloud</a>, which follow this lesson.</p>
 
 <h2>Docker essentials</h2>
 <p>A <strong>container</strong> packages your app with its runtime and dependencies so it runs the same everywhere. An <strong>image</strong> is the blueprint; a container is a running instance.</p>
@@ -95,7 +97,7 @@ permissions: { contents: read, id-token: write }     # least privilege; OIDC ins
 
 jobs:
   test:
-    uses: ./.github/workflows/ci.yml                 # reuse the CI workflow from Lesson 63
+    uses: ./.github/workflows/ci.yml                 # reuse the CI workflow from see “Testing pyramid, E2E & quality gates”
 
   deploy:
     needs: test

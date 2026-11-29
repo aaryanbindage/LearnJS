@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Firebase</title>
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body data-slug="firebase">
+<main><article>
+<h1>Firebase: Firestore, Auth &amp; Hosting</h1>
+<p class="lede">Firebase is Google's backend-as-a-service, and one of the most widely used. Like Supabase it gives you a database, authentication, file storage and hosting, but its database, <em>Firestore</em>, stores documents (like MongoDB) and is built around live updates. In this lesson you'll set up a Firebase project, store typed data in Firestore, add Google sign-in, write security rules, and publish your site with Firebase Hosting.</p>
+
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Create a Firebase project and connect a web app.</li>
+<li>Model data as Firestore collections and documents.</li>
+<li>Read, write, query and listen to live data, with TypeScript types.</li>
+<li>Add email and Google sign-in with Firebase Auth.</li>
+<li>Protect your data with Security Rules, and test locally with the Emulator Suite.</li>
+<li>Deploy your site with Firebase Hosting, and compare Firebase with Supabase.</li>
+</ul><p class="time">About 80 minutes. Requires the MongoDB and Supabase lessons (for the ideas this builds on).</p></section>
+
+<h2>What Firebase gives you</h2>
+<table>
+<tr><th>Product</th><th>What it is</th><th>Supabase equivalent</th></tr>
+<tr><td><strong>Cloud Firestore</strong></td><td>A document database with live updates and offline support</td><td>Postgres + Realtime</td></tr>
+<tr><td><strong>Authentication</strong></td><td>Email/password, Google, Apple, GitHub, phone and more</td><td>Auth</td></tr>
+<tr><td><strong>Cloud Storage</strong></td><td>File uploads</td><td>Storage</td></tr>
+<tr><td><strong>Hosting</strong> and <strong>App Hosting</strong></td><td>Publish static sites, and full-stack apps like Next.js</td><td>(use another host)</td></tr>
+<tr><td><strong>Cloud Functions</strong></td><td>Your own server code, triggered by requests or by data changes</td><td>Edge Functions</td></tr>
+<tr><td><strong>Security Rules</strong></td><td>Rules that decide who can read and write what</td><td>Row Level Security</td></tr>
+</table>
+<p>Firebase runs on Google Cloud. Every Firebase project <em>is</em> a Google Cloud project, which you'll see again in the Google Cloud lesson.</p>
+
+<h2>Step 1: create a project</h2>
+<ol class="steps">
+<li>Go to <code>console.firebase.google.com</code>, sign in with a Google account, and create a project.</li>
+<li>In the project, click the web icon (<code>&lt;/&gt;</code>) to <strong>add a web app</strong>. Firebase shows you a <code>firebaseConfig</code> object. Copy it.</li>
+<li>In the menu, open <strong>Firestore Database</strong> and create a database. Choose a location near your users, and start in <strong>production mode</strong> (everything locked; you'll write rules soon).</li>
+<li>Open <strong>Authentication</strong>, click <em>Get started</em>, and enable <em>Email/Password</em> and <em>Google</em>.</li>
+</ol>
+<textarea class="code" data-lang="bash">
+npm install firebase
+</textarea>
+<textarea class="code" data-lang="ts" data-file="src/firebase.ts">
+import { initializeApp } from "firebase/app";
+import { getFirestore } from "firebase/firestore";
+import { getAuth } from "firebase/auth";
+
+const firebaseConfig = {
+  apiKey: "AIza...",
+  authDomain: "my-app.firebaseapp.com",
+  projectId: "my-app",
+  storageBucket: "my-app.firebasestorage.app",
+  appId: "1:1234:web:abcd",
+};
+
+export const app = initializeApp(firebaseConfig);
+export const db = getFirestore(app);
+export const auth = getAuth(app);
+</textarea>
+<div class="callout"><span class="label">Is it safe to put the apiKey in my code?</span>Yes. Despite the name, Firebase's web config isn't a secret: it just tells the SDK which project to talk to, and it's visible in every Firebase website's source. What protects your data is Security Rules (Step 5). Do still keep it in environment variables if you like, so you can switch between test and live projects.</div>
+<p>Firebase's SDK is <dfn>modular</dfn>: you import just the functions you use (<code>getDocs</code>, <code>addDoc</code>...), so your bundle only includes those. (You may see older tutorials using <code>firebase.firestore().collection(...)</code>: that's the old style.)</p>
+
+<h2>Step 2: thinking in Firestore</h2>
+<p>Firestore stores <strong>documents</strong> inside <strong>collections</strong>, like MongoDB. Each document has an ID and fields. A document can also have <dfn>subcollections</dfn>: collections that belong to it.</p>
+<textarea class="code" data-lang="bash" data-file="Data layout for a to-do app">
+users                         (collection)
+  └─ u_8f2k...                (document: one user, ID = their auth ID)
+       ├─ name: "Ada"
+       ├─ createdAt: Timestamp
+       └─ todos               (subcollection)
+            ├─ t_a1 → { text: "Buy milk", done: false, createdAt: ... }
+            └─ t_b2 → { text: "Walk dog", done: true,  createdAt: ... }
+</textarea>
+<p>The design rules are like MongoDB's, with one Firestore twist: you pay (and wait) per document read, and a query always returns whole documents. So design around the screens of your app: make each screen need as few document reads as possible, and copy small pieces of data where it saves reads (for example, store the author's name on each post, not just their ID).</p>
+
+<h2>Step 3: reading and writing, with types</h2>
+<p>Firestore doesn't know your types. A <dfn>converter</dfn> tells the SDK how to turn your TypeScript objects into documents and back, so everything after it is typed:</p>
+<textarea class="code" data-lang="ts" data-file="src/todos.ts">
+import {
+  collection, doc, addDoc, getDocs, updateDoc, deleteDoc, onSnapshot,
+  query, where, orderBy, limit, serverTimestamp, Timestamp,
+  type FirestoreDataConverter, type QueryDocumentSnapshot,
+} from "firebase/firestore";
+import { db } from "./firebase";
+
+export type Todo = { id: string; text: string; done: boolean; createdAt: Date };
+
+const todoConverter: FirestoreDataConverter<Todo> = {
+  toFirestore: ({ id, ...todo }) => todo,             // don't store the id inside the document
+  fromFirestore: (snap: QueryDocumentSnapshot) => {
+    const d = snap.data();
+    return {
+      id: snap.id,
+      text: d.text,
+      done: d.done,
+      createdAt: d.createdAt instanceof Timestamp ? d.createdAt.toDate() : new Date(),
+    };
+  },
+};
+
+const todosOf = (uid: string) => collection(db, "users", uid, "todos").withConverter(todoConverter);
+
+// CREATE (Firestore makes the document ID)
+export async function addTodo(uid: string, text: string) {
+  await addDoc(collection(db, "users", uid, "todos"), {
+    text, done: false, createdAt: serverTimestamp(),   // the server's clock, not the user's
+  });
+}
+
+// READ once, with a query
+export async function getOpenTodos(uid: string): Promise<Todo[]> {
+  const q = query(todosOf(uid), where("done", "==", false), orderBy("createdAt", "desc"), limit(50));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => d.data());           // Todo[]
+}
+
+// UPDATE and DELETE
+export const setDone = (uid: string, id: string, done: boolean) =>
+  updateDoc(doc(db, "users", uid, "todos", id), { done });
+export const removeTodo = (uid: string, id: string) =>
+  deleteDoc(doc(db, "users", uid, "todos", id));
+
+// LIVE: called now, and again every time the results change (from any device)
+export function watchTodos(uid: string, onChange: (todos: Todo[]) => void) {
+  const q = query(todosOf(uid), orderBy("createdAt", "desc"));
+  return onSnapshot(q, (snap) => onChange(snap.docs.map((d) => d.data())));   // returns "unsubscribe"
+}
+</textarea>
+<ul>
+<li>Paths alternate collection, document, collection, document: <code>collection(db, "users", uid, "todos")</code>.</li>
+<li><code>onSnapshot</code> is Firestore's best feature: your list updates live, from any device, without writing any real-time code. It also works offline and syncs later. Call the returned function to stop listening (in React's effect cleanup, or Vue's <code>onUnmounted</code>).</li>
+<li>Query operators: <code>==</code>, <code>!=</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>in</code>, <code>not-in</code>, <code>array-contains</code>, <code>array-contains-any</code>.</li>
+<li>Some queries that filter on one field and sort by another need a <dfn>composite index</dfn>. You don't have to plan these: the error message includes a link that creates the index for you.</li>
+</ul>
+
+<h2>Step 4: authentication</h2>
+<textarea class="code" data-lang="ts" data-file="src/auth.ts">
+import {
+  GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword,
+  signInWithEmailAndPassword, signOut, onAuthStateChanged, type User,
+} from "firebase/auth";
+import { auth } from "./firebase";
+
+export const signInWithGoogle = () => signInWithPopup(auth, new GoogleAuthProvider());
+export const signUp = (email: string, password: string) => createUserWithEmailAndPassword(auth, email, password);
+export const logIn = (email: string, password: string) => signInWithEmailAndPassword(auth, email, password);
+export const logOut = () => signOut(auth);
+
+// The one place to react to logins and logouts
+export function watchUser(callback: (user: User | null) => void) {
+  return onAuthStateChanged(auth, callback);
+}
+</textarea>
+<textarea class="code" data-lang="ts" data-file="src/main.ts">
+import { watchUser } from "./auth";
+import { watchTodos } from "./todos";
+
+let stopTodos: (() => void) | undefined;
+
+watchUser((user) => {
+  stopTodos?.();                        // stop listening to the previous user's data
+  if (user) {
+    stopTodos = watchTodos(user.uid, (todos) => render(todos));
+  } else {
+    showLoginScreen();
+  }
+});
+</textarea>
+<p>Firebase Auth errors have a <code>code</code> like <code>"auth/wrong-password"</code> or <code>"auth/email-already-in-use"</code>. Turn them into friendly messages for your users rather than showing the raw error.</p>
+
+<h2>Step 5: Security Rules</h2>
+<p>As with Supabase, your app talks to the database straight from the browser, so the database itself must decide what each request may do. Firestore uses <dfn>Security Rules</dfn>, written in their own small language, in <strong>Firestore → Rules</strong>:</p>
+<textarea class="code" data-lang="js" data-file="firestore.rules">
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // A user's own profile document, and everything under it
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+
+      match /todos/{todoId} {
+        allow read, delete: if request.auth != null && request.auth.uid == userId;
+
+        // Creating and updating: also check the data's shape
+        allow create, update: if request.auth != null
+          && request.auth.uid == userId
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 200
+          && request.resource.data.done is bool;
+      }
+    }
+  }
+}
+</textarea>
+<ul>
+<li><code>match</code> blocks mirror your paths; <code>{userId}</code> captures that part of the path.</li>
+<li><code>request.auth</code> is the logged-in user (or <code>null</code>). <code>request.resource.data</code> is the document as it would be <em>after</em> the write; <code>resource.data</code> is the document as it is now.</li>
+<li>Anything not allowed by a rule is denied. That's why production mode starts with everything locked.</li>
+</ul>
+<div class="callout warn"><span class="label">The "test mode" trap</span>Test mode sets a rule that allows anyone to read and write everything until a date about a month away. It's convenient on day one and a disaster if forgotten. Write real rules before you put anything real in the database, and use the Rules Playground in the console to test them.</div>
+
+<h3>Develop locally: the Emulator Suite</h3>
+<p>Firebase can run Firestore, Auth, Functions and Hosting on your own computer, so you can test rules and break things without touching real data or paying for reads:</p>
+<textarea class="code" data-lang="bash">
+npm install -D firebase-tools
+npx firebase login
+npx firebase init                # choose Firestore, Emulators, Hosting
+npx firebase emulators:start     # a local dashboard opens at http://localhost:4000
+</textarea>
+<textarea class="code" data-lang="ts" data-file="src/firebase.ts (addition)">
+import { connectFirestoreEmulator } from "firebase/firestore";
+import { connectAuthEmulator } from "firebase/auth";
+
+if (import.meta.env.DEV) {
+  connectFirestoreEmulator(db, "127.0.0.1", 8080);
+  connectAuthEmulator(auth, "http://127.0.0.1:9099");
+}
+</textarea>
+
+<h2>Step 6: Storage and Cloud Functions, briefly</h2>
+<textarea class="code" data-lang="ts">
+import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
+
+export async function uploadAvatar(uid: string, file: File): Promise<string> {
+  const fileRef = ref(getStorage(), `avatars/${uid}.png`);
+  await uploadBytes(fileRef, file);
+  return getDownloadURL(fileRef);
+}
+</textarea>
+<p>Storage has its own security rules, in the same language. <strong>Cloud Functions</strong> are TypeScript functions that run on Google's servers, for anything that needs secrets or must be trusted: sending emails, taking payments, or reacting to events like "a new user signed up" or "a document was created". They require the pay-as-you-go plan (which has a free allowance).</p>
+
+<h2>Step 7: deploy with Firebase Hosting</h2>
+<p>Firebase Hosting serves static sites from a global network, with free HTTPS. For a Vite app (React, Vue or plain TypeScript):</p>
+<textarea class="code" data-lang="bash">
+npm run build                    # creates dist/
+npx firebase init hosting        # public directory: dist; single-page app: yes
+npx firebase deploy              # live at https://YOUR-PROJECT.web.app
+</textarea>
+<p>Answering "yes" to "single-page app" sends <code>index.html</code> for every URL, so client-side routes work on refresh. For full-stack frameworks like Next.js, Firebase's <strong>App Hosting</strong> connects to your GitHub repository and builds and runs the server for you.</p>
+
+<h2>Firebase or Supabase?</h2>
+<table>
+<tr><th></th><th>Firebase</th><th>Supabase</th></tr>
+<tr><td>Database</td><td>Firestore: documents, built for live sync and offline use</td><td>Postgres: tables, SQL, joins</td></tr>
+<tr><td>Queries</td><td>Simpler; no joins, so you design data around screens</td><td>Anything SQL can do</td></tr>
+<tr><td>Security</td><td>Security Rules language</td><td>Row Level Security (SQL)</td></tr>
+<tr><td>Pricing model</td><td>Per document read, write and delete</td><td>Per project size and usage</td></tr>
+<tr><td>Strengths</td><td>Mobile apps, offline, real-time, the wider Google ecosystem</td><td>Relational data, SQL skills, open source, easy to move away</td></tr>
+</table>
+<p>Both have generous free tiers, and both are used by real companies. Firebase shines for real-time and mobile-first apps; Supabase for data with lots of relationships. Check each one's current pricing and limits before choosing for a real product.</p>
+
+<div class="callout mistake"><span class="label">Common mistakes</span><ul>
+<li><strong>Leaving test-mode rules</strong> in place.</li>
+<li><strong>Trusting the client</strong>: rules must check both <em>who</em> is writing and <em>what</em> they write.</li>
+<li><strong>Forgetting to unsubscribe</strong> from <code>onSnapshot</code>: listeners pile up, and so do reads (and costs).</li>
+<li><strong>Reading whole collections</strong> to count or filter in JavaScript: use queries, <code>limit</code>, and aggregation queries like <code>getCountFromServer</code>.</li>
+<li><strong>Using the client's clock</strong> for timestamps: use <code>serverTimestamp()</code>.</li>
+</ul></div>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li>Firebase = Firestore + Auth + Storage + Hosting + Cloud Functions, on Google Cloud.</li>
+<li>Firestore: collections of documents, with subcollections. Typed with a <code>FirestoreDataConverter</code>.</li>
+<li><code>addDoc</code>, <code>getDocs(query(...where, orderBy, limit))</code>, <code>updateDoc</code>, <code>deleteDoc</code>; <code>onSnapshot</code> for live data.</li>
+<li>Auth: <code>signInWithPopup</code>, email/password, <code>onAuthStateChanged</code>.</li>
+<li>Security Rules check <code>request.auth</code> and <code>request.resource.data</code>; test with the emulators.</li>
+<li><code>firebase deploy</code> publishes your built site.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2><ol>
+<li>Create a Firebase project and build the to-do app with Google sign-in, each user's to-dos stored under <code>users/{uid}/todos</code>, updating live with <code>onSnapshot</code>.</li>
+<li>Write the security rules above, then use the Rules Playground to check that one user can't read another's to-dos.</li>
+<li>Run the app against the Emulator Suite, and add a to-do from the emulator dashboard: it should appear in your app instantly.</li>
+<li>Open the app in two browsers as the same user, and watch changes sync both ways.</li>
+<li>Deploy it with Firebase Hosting.</li>
+</ol></section>
+
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>Why doesn't the public <code>apiKey</code> put your data at risk?</summary>It only identifies the project. Every read and write is still checked against your Security Rules.</details>
+<details><summary>What's the difference between <code>resource.data</code> and <code>request.resource.data</code> in rules?</summary><code>resource.data</code> is the document as currently stored; <code>request.resource.data</code> is what it will look like if the write is allowed.</details>
+<details><summary>Why should you call the function <code>onSnapshot</code> returns?</summary>To stop listening when the data is no longer shown. Otherwise listeners keep running, using bandwidth and document reads.</details>
+</section>
+</article></main>
+<script src="assets/lessons.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

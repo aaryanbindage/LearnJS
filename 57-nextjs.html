@@ -3,182 +3,297 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lesson 57 — Next.js: SSR, SSG & Server Components</title>
+<title>Next.js: pages, routing &amp; layouts</title>
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body data-slug="57-nextjs">
 <main><article>
-<h1>Lesson 57 — Next.js: SSR, SSG &amp; Server Components</h1>
-<p class="lede">So far your React apps ran entirely in the browser (client-side rendering). Production sites often render on the server for faster first paint, better SEO and direct data access. Next.js is the most widely used full-stack React framework. Alternatives with similar ideas: React Router (framework mode), Remix, TanStack Start, Astro.</p>
+<h1>Next.js: pages, routing &amp; layouts</h1>
+<p class="lede">Your React apps so far were built entirely in the visitor's browser. Next.js is a framework built on React that can also build pages on a <em>server</em>, which makes them load faster, rank better in search engines, and lets your front end and back end live in one TypeScript project. It's the most widely used React framework. This lesson covers how a Next.js project is organised: pages, routes, layouts, navigation, and the one big new idea, Server Components.</p>
 
-<div class="callout warn"><span class="label">Fast-moving ecosystem</span>Next.js and React evolve quickly. The concepts here (rendering strategies, server vs client components, caching) are stable, but exact APIs, config flags and caching defaults change between versions. Always check nextjs.org/docs for your installed version.</div>
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Understand client-side, server-side and static rendering, in plain English.</li>
+<li>Create a Next.js project and find your way around it.</li>
+<li>Make pages and URLs with folders, including dynamic URLs like <code>/blog/my-post</code>.</li>
+<li>Share UI across pages with layouts, and navigate with <code>&lt;Link&gt;</code>.</li>
+<li>Set each page's title and description for search engines.</li>
+<li>Know the difference between Server and Client Components.</li>
+</ul><p class="time">About 60 minutes, on your own computer. Requires the React part (Part 5).</p></section>
 
-<h2>Rendering strategies</h2>
+<div class="callout warn"><span class="label">A fast-moving framework</span>Next.js releases a major version roughly every year. The ideas here are stable, but small details (file names, settings, caching defaults) change. This lesson matches recent versions (15 and 16); if something doesn't match, check <code>nextjs.org/docs</code> for your version.</div>
+
+<h2>Where is the page made?</h2>
+<p>Every web page is HTML in the end. The question is <em>when</em> and <em>where</em> that HTML is made:</p>
 <table>
-<tr><th>Strategy</th><th>When HTML is made</th><th>Good for</th></tr>
-<tr><td><strong>CSR</strong> client-side</td><td>In the browser, after JS loads</td><td>Dashboards behind login, highly interactive apps</td></tr>
-<tr><td><strong>SSG</strong> static generation</td><td>At build time</td><td>Marketing pages, docs, blogs; fastest and cheapest (CDN)</td></tr>
-<tr><td><strong>SSR</strong> server rendering</td><td>On each request</td><td>Personalized or always-fresh pages with SEO needs</td></tr>
-<tr><td><strong>ISR</strong> incremental regeneration</td><td>Static, regenerated in the background every N seconds or on demand</td><td>Catalogs, news: static speed with fresh-enough data</td></tr>
-<tr><td><strong>Streaming</strong></td><td>Shell first, slow parts stream in via Suspense</td><td>Pages mixing fast and slow data</td></tr>
+<tr><th>Strategy</th><th>How it works</th><th>Good for</th></tr>
+<tr><td><strong>Client-side rendering</strong> (CSR)</td><td>The server sends an almost empty page plus JavaScript; the browser builds the page. This is what your Vite React apps do.</td><td>Apps behind a login, like dashboards</td></tr>
+<tr><td><strong>Server-side rendering</strong> (SSR)</td><td>The server builds the full HTML for each visit, and sends it ready to show.</td><td>Pages that are different for each visitor or change constantly</td></tr>
+<tr><td><strong>Static generation</strong> (SSG)</td><td>The HTML is built once, when you publish, and served as files.</td><td>Blogs, docs, marketing pages: the fastest and cheapest</td></tr>
 </table>
-<p><strong>Hydration</strong>: the browser receives HTML, shows it immediately, then React attaches event handlers to it. Mismatches between server and client output cause hydration errors (e.g. rendering <code>Date.now()</code> or <code>Math.random()</code> directly).</p>
+<div class="callout analogy"><span class="label">Analogy</span>Client-side rendering is flat-pack furniture: quick to ship, but the customer assembles it before they can use it. Server rendering is the shop assembling it for each order. Static generation is a warehouse full of furniture assembled in advance: the fastest delivery, as long as everyone wants the same thing.</div>
+<p>Pages built on the server show up faster, especially on slow phones, and search engines can read them easily. Next.js lets you choose per page, and mostly chooses well automatically. After the HTML arrives, React "wakes it up" in the browser so buttons and forms work. That step is called <dfn>hydration</dfn>.</p>
 
-<h2>Setup and the App Router</h2>
+<h2>Create a project</h2>
 <textarea class="code" data-lang="bash">
-npx create-next-app@latest my-app    # choose TypeScript, Tailwind, App Router, src/ dir
-cd my-app && npm run dev
+npx create-next-app@latest my-next-app
+cd my-next-app
+npm run dev        # open http://localhost:3000
 </textarea>
-<textarea class="code" data-lang="bash">
-src/app/
-  layout.tsx            # root layout: <html>, <body>, shared UI (persists across navigations)
-  page.tsx              # route "/"
-  loading.tsx           # automatic Suspense fallback for the segment
-  error.tsx             # error boundary for the segment ("use client")
-  not-found.tsx
-  products/
-    page.tsx            # "/products"
-    [id]/page.tsx       # "/products/:id" (dynamic segment)
-  api/
-    health/route.ts     # Route Handler: GET /api/health
-  (marketing)/about/page.tsx   # route group: organizes without changing the URL
-</textarea>
-<p>File-system routing: folders define URL segments; special files (<code>page</code>, <code>layout</code>, <code>loading</code>, <code>error</code>, <code>route</code>) define behavior. <code>middleware.ts</code> (renamed <em>proxy</em> in newer versions) runs before requests for redirects, auth gates and rewrites.</p>
+<p>Accept the recommended options: TypeScript, ESLint, Tailwind CSS, the <code>app/</code> directory ("App Router") and a <code>src/</code> folder. The important parts of the project:</p>
+<table>
+<tr><th>Path</th><th>What it is</th></tr>
+<tr><td><code>src/app/</code></td><td>Your pages. Each folder in here is a part of a URL.</td></tr>
+<tr><td><code>src/app/layout.tsx</code></td><td>The root layout: the <code>&lt;html&gt;</code> and <code>&lt;body&gt;</code> around every page.</td></tr>
+<tr><td><code>src/app/page.tsx</code></td><td>The home page, <code>/</code>.</td></tr>
+<tr><td><code>public/</code></td><td>Files served as-is: <code>public/logo.svg</code> is at <code>/logo.svg</code>.</td></tr>
+<tr><td><code>next.config.ts</code></td><td>Next.js settings.</td></tr>
+</table>
 
-<h2>Server Components (the big idea)</h2>
-<p>In the App Router every component is a <strong>Server Component</strong> by default. It runs only on the server, ships <strong>zero JavaScript</strong> to the browser, and can be <code>async</code>: read databases, call internal services, use secrets directly, no API layer needed.</p>
-<textarea class="code" data-lang="jsx" data-file="src/app/products/page.tsx">
-import { db } from "@/lib/db";
-import { AddToCart } from "./AddToCart";             // a Client Component, below
-
-export const metadata = { title: "Products" };       // SEO: per-page metadata
-
-export default async function ProductsPage({ searchParams }) {
-  const { category } = await searchParams;           // URL state is available on the server
-  const products = await db.product.findMany({       // runs on the server: safe to use DB credentials
-    where: category ? { category } : undefined,
-    orderBy: { createdAt: "desc" },
-    take: 24,
-  });
-
+<h2>Pages and routes: folders are URLs</h2>
+<p>In Next.js you don't write a list of routes. The folders inside <code>app/</code> <em>are</em> the routes, and a file called <code>page.tsx</code> makes a folder into a page:</p>
+<table>
+<tr><th>File</th><th>URL</th></tr>
+<tr><td><code>app/page.tsx</code></td><td><code>/</code></td></tr>
+<tr><td><code>app/about/page.tsx</code></td><td><code>/about</code></td></tr>
+<tr><td><code>app/blog/page.tsx</code></td><td><code>/blog</code></td></tr>
+<tr><td><code>app/blog/[slug]/page.tsx</code></td><td><code>/blog/hello-world</code>, <code>/blog/anything</code></td></tr>
+<tr><td><code>app/(marketing)/pricing/page.tsx</code></td><td><code>/pricing</code> (a folder in brackets just groups files; it's not in the URL)</td></tr>
+</table>
+<p>A page is a React component, exported as the <code>default</code>:</p>
+<textarea class="code" data-lang="tsx" data-file="src/app/about/page.tsx">
+export default function AboutPage() {
   return (
-    <main className="grid grid-cols-2 gap-4 p-6">
-      {products.map((p) => (
-        <article key={p.id}>
-          <h2>{p.name}</h2>
-          <p>${(p.priceCents / 100).toFixed(2)}</p>
-          <AddToCart productId={p.id} />             {/* interactive island */}
-        </article>
-      ))}
+    <main>
+      <h1>About us</h1>
+      <p>We make tiny, fast websites.</p>
     </main>
   );
 }
 </textarea>
-<h3>Client Components</h3>
-<p>Add <code>"use client"</code> at the top of a file for components that need state, effects, event handlers, browser APIs, or libraries that depend on them (including Three.js/R3F canvases). They are still pre-rendered on the server but also hydrated in the browser.</p>
-<textarea class="code" data-lang="jsx" data-file="src/app/products/AddToCart.tsx">
-"use client";
-import { useState, useTransition } from "react";
-import { addToCart } from "@/app/actions";            // a Server Action
+<p>Save it and visit <code>http://localhost:3000/about</code>. That's all it takes to add a page.</p>
 
-export function AddToCart({ productId }: { productId: string }) {
-  const [pending, start] = useTransition();
-  const [added, setAdded] = useState(false);
+<h2>Layouts: UI shared between pages</h2>
+<p>A <code>layout.tsx</code> wraps every page in its folder and all the folders inside it. The root layout is required, and is where the navigation bar, footer and fonts usually go:</p>
+<textarea class="code" data-lang="tsx" data-file="src/app/layout.tsx">
+import type { Metadata } from "next";
+import Link from "next/link";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: { default: "Tiny Sites", template: "%s | Tiny Sites" },
+  description: "We make tiny, fast websites.",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <button
-      disabled={pending}
-      onClick={() => start(async () => { await addToCart(productId); setAdded(true); })}
-    >
-      {pending ? "Adding…" : added ? "Added ✓" : "Add to cart"}
-    </button>
+    <html lang="en">
+      <body>
+        <header>
+          <nav>
+            <Link href="/">Home</Link> · <Link href="/blog">Blog</Link> · <Link href="/about">About</Link>
+          </nav>
+        </header>
+        {children}   {/* the current page goes here */}
+        <footer>© Tiny Sites</footer>
+      </body>
+    </html>
   );
 }
+</textarea>
+<ul>
+<li><code>children</code> is the page being shown (React's <code>children</code> prop from Part 5).</li>
+<li>Layouts <strong>stay on screen</strong> when you move between pages inside them; only the page part changes. So state in a layout (an open menu, a playing video) survives navigation.</li>
+<li>Layouts nest: <code>app/dashboard/layout.tsx</code> could add a sidebar to every page under <code>/dashboard</code>, inside the root layout.</li>
+</ul>
+
+<h3>Navigating: <code>&lt;Link&gt;</code></h3>
+<p>Use <code>&lt;Link href="..."&gt;</code> from <code>next/link</code> instead of <code>&lt;a&gt;</code> for links within your site. It switches pages without reloading the whole document, and it <dfn>prefetches</dfn>: when a link scrolls into view, Next.js quietly loads that page in the background, so clicking it feels instant. For links to other websites, a normal <code>&lt;a&gt;</code> is right.</p>
+
+<h2>Dynamic routes: one page for many URLs</h2>
+<p>A folder name in square brackets, like <code>[slug]</code>, matches any value, and that value is passed to your page as a <dfn>param</dfn>. Here's a blog with a page per post:</p>
+<textarea class="code" data-lang="ts" data-file="src/lib/posts.ts">
+export type Post = { slug: string; title: string; date: string; body: string };
+
+const posts: Post[] = [
+  { slug: "hello-world", title: "Hello, world", date: "2026-01-10", body: "Our first post." },
+  { slug: "why-small-sites", title: "Why small sites win", date: "2026-02-02", body: "Speed matters." },
+];
+
+export async function getPosts(): Promise<Post[]> {
+  return posts;     // later: a database or a CMS
+}
+
+export async function getPost(slug: string): Promise<Post | undefined> {
+  return posts.find((p) => p.slug === slug);
+}
+</textarea>
+<textarea class="code" data-lang="tsx" data-file="src/app/blog/page.tsx">
+import Link from "next/link";
+import { getPosts } from "@/lib/posts";
+
+export const metadata = { title: "Blog" };
+
+export default async function BlogPage() {
+  const posts = await getPosts();
+  return (
+    <main>
+      <h1>Blog</h1>
+      <ul>
+        {posts.map((post) => (
+          <li key={post.slug}>
+            <Link href={`/blog/${post.slug}`}>{post.title}</Link> <small>{post.date}</small>
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+</textarea>
+<textarea class="code" data-lang="tsx" data-file="src/app/blog/[slug]/page.tsx">
+import { notFound } from "next/navigation";
+import { getPost, getPosts } from "@/lib/posts";
+
+type Props = { params: Promise<{ slug: string }> };
+
+export default async function PostPage({ params }: Props) {
+  const { slug } = await params;          // "hello-world"
+  const post = await getPost(slug);
+  if (!post) notFound();                  // shows the 404 page
+
+  return (
+    <article>
+      <h1>{post.title}</h1>
+      <time dateTime={post.date}>{post.date}</time>
+      <p>{post.body}</p>
+    </article>
+  );
+}
+
+// Build every post as a static page when the site is published (SSG)
+export async function generateStaticParams() {
+  const posts = await getPosts();
+  return posts.map((p) => ({ slug: p.slug }));
+}
+
+// A different title and description for each post
+export async function generateMetadata({ params }: Props) {
+  const { slug } = await params;
+  const post = await getPost(slug);
+  return { title: post?.title ?? "Not found", description: post?.body.slice(0, 150) };
+}
+</textarea>
+<ol class="steps">
+<li>Notice that the page components are <code>async</code> and <code>await</code> data directly. That's new: it works because these components run on the server (more below).</li>
+<li><code>params</code> is a promise in recent versions of Next.js, so you <code>await</code> it. Its type, <code>{ slug: string }</code>, matches the folder name <code>[slug]</code>.</li>
+<li><code>notFound()</code> stops rendering and shows the 404 page. After it, TypeScript knows <code>post</code> isn't <code>undefined</code>.</li>
+<li><code>generateStaticParams</code> lists every slug, so Next.js can build all posts as static HTML in advance.</li>
+<li>Next.js also generates helper types for your routes; recent versions let you write <code>PageProps&lt;"/blog/[slug]"&gt;</code> instead of the <code>Props</code> type above.</li>
+</ol>
+
+<h2>Metadata: titles for search engines and sharing</h2>
+<p>Each page can export <code>metadata</code> (or an async <code>generateMetadata</code> function, as above). Next.js turns it into <code>&lt;title&gt;</code> and <code>&lt;meta&gt;</code> tags, including the "Open Graph" tags that make link previews look good when shared on social media. The <code>template: "%s | Tiny Sites"</code> in the root layout turns a page title of "Blog" into "Blog | Tiny Sites".</p>
+
+<h2>Special files</h2>
+<p>Besides <code>page.tsx</code> and <code>layout.tsx</code>, a few other file names have special meanings in any folder:</p>
+<table>
+<tr><th>File</th><th>Shown when</th></tr>
+<tr><td><code>loading.tsx</code></td><td>The page is still loading its data (next lesson)</td></tr>
+<tr><td><code>error.tsx</code></td><td>Something in the page throws an error (next lesson)</td></tr>
+<tr><td><code>not-found.tsx</code></td><td><code>notFound()</code> is called, or no route matches</td></tr>
+<tr><td><code>route.ts</code></td><td>Not a page: an API endpoint (next lesson)</td></tr>
+</table>
+
+<h2>The big idea: Server and Client Components</h2>
+<p>In a Next.js <code>app/</code> folder, every component is a <dfn>Server Component</dfn> unless you say otherwise. A Server Component runs <strong>only on the server</strong>. Its HTML is sent to the browser, but its code never is. That's why the blog pages above could be <code>async</code> and load data directly: on the server, you could read a database or use a secret API key safely, and none of that code is downloaded by visitors.</p>
+<p>The trade-off: a Server Component can't be interactive. No <code>useState</code>, no <code>onClick</code>, no browser APIs like <code>localStorage</code>. For those, you make a <dfn>Client Component</dfn> by putting <code>"use client"</code> at the top of the file:</p>
+<textarea class="code" data-lang="tsx" data-file="src/components/LikeButton.tsx">
+"use client";   // this component (and what it imports) also runs in the browser
+
+import { useState } from "react";
+
+export function LikeButton() {
+  const [likes, setLikes] = useState(0);
+  return <button onClick={() => setLikes(likes + 1)}>♥ {likes}</button>;
+}
+</textarea>
+<textarea class="code" data-lang="tsx" data-file="src/app/blog/[slug]/page.tsx (excerpt)">
+import { LikeButton } from "@/components/LikeButton";
+// ... still a Server Component: it loads the post on the server ...
+return (
+  <article>
+    <h1>{post.title}</h1>
+    <p>{post.body}</p>
+    <LikeButton />   {/* a small interactive "island" inside a server-rendered page */}
+  </article>
+);
 </textarea>
 <table>
-<tr><th>Server Component</th><th>Client Component</th></tr>
-<tr><td>async/await, DB, secrets, file system</td><td>useState, useEffect, event handlers</td></tr>
-<tr><td>No JS shipped, no hooks, no browser APIs</td><td>Runs on server (SSR) and client; adds to the JS bundle</td></tr>
-<tr><td>Can render Client Components</td><td>Can't import Server Components (but can receive them as <code>children</code>)</td></tr>
+<tr><th>Server Component (the default)</th><th>Client Component (<code>"use client"</code>)</th></tr>
+<tr><td>Can be <code>async</code>; can read databases, files and secrets</td><td>Can use <code>useState</code>, <code>useEffect</code>, event handlers, browser APIs</td></tr>
+<tr><td>Sends no JavaScript to the browser</td><td>Its code is downloaded and runs in the browser (it's still pre-rendered as HTML on the server first)</td></tr>
+<tr><td>Can include Client Components</td><td>Can't import Server Components (but can receive them as <code>children</code>)</td></tr>
 </table>
-<div class="callout"><span class="label">Rule of thumb</span>Push <code>"use client"</code> as far down the tree as possible: make small interactive <em>leaves</em> client components and keep layouts and data-fetching on the server. Props passed from server to client must be serializable (no functions, class instances).</div>
+<div class="callout tip"><span class="label">Rule of thumb</span>Keep pages and layouts as Server Components, and make only the small interactive pieces (buttons, forms, menus) Client Components. Put <code>"use client"</code> as low down the tree as you can. Less JavaScript in the browser means faster pages.</div>
 
-<h2>Data fetching, streaming and caching</h2>
-<textarea class="code" data-lang="jsx" data-file="src/app/dashboard/page.tsx">
-import { Suspense } from "react";
+<h3>Active links: your first real Client Component</h3>
+<p>To highlight the current page in the navigation, you need to know the current URL in the browser, so it's a Client Component:</p>
+<textarea class="code" data-lang="tsx" data-file="src/components/NavLink.tsx">
+"use client";
 
-export default function Dashboard() {
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+export function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
+  const pathname = usePathname();          // e.g. "/blog/hello-world"
+  const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
   return (
-    <>
-      <h1>Dashboard</h1>                              {/* streams immediately */}
-      <Suspense fallback={<p>Loading stats…</p>}>
-        <Stats />                                     {/* slow: streams in when ready */}
-      </Suspense>
-      <Suspense fallback={<p>Loading feed…</p>}>
-        <Feed />
-      </Suspense>
-    </>
+    <Link href={href} aria-current={active ? "page" : undefined} className={active ? "font-bold" : ""}>
+      {children}
+    </Link>
   );
 }
-async function Stats() { const s = await getStats(); return <p>{s.users} users</p>; }
-
-// Run independent requests in parallel to avoid waterfalls:
-const [user, posts] = await Promise.all([getUser(id), getPosts(id)]);
 </textarea>
-<ul>
-<li><strong>Caching has several layers</strong> (request memoization, data cache, full-route cache, client router cache), and the defaults changed across Next.js versions. Learn the current model from the docs; configure per fetch/route (<code>revalidate</code>, <code>cache: "no-store"</code>, tags with <code>revalidateTag</code>/<code>revalidatePath</code>).</li>
-<li>Per-request personalized pages are dynamic (reading cookies/headers/searchParams opts into dynamic rendering).</li>
-<li>Prefer <strong>fetching on the server</strong> in components; use TanStack Query on the client for interactive, frequently updating data.</li>
-</ul>
+<p>Use <code>&lt;NavLink&gt;</code> in the root layout instead of <code>&lt;Link&gt;</code>. The layout stays a Server Component; only the links are client-side.</p>
 
-<h2>Built-in optimizations</h2>
-<textarea class="code" data-lang="jsx">
-import Image from "next/image";     // responsive sizes, lazy loading, AVIF/WebP, no CLS (give width/height or fill)
-import Link from "next/link";       // client-side navigation + prefetching in viewport
-import { Inter } from "next/font/google";   // self-hosted fonts, zero layout shift
+<h2>Images and fonts</h2>
+<textarea class="code" data-lang="tsx">
+import Image from "next/image";
+import { Inter } from "next/font/google";
 
-const inter = Inter({ subsets: ["latin"], display: "swap" });
-<Image src="/hero.jpg" alt="…" width={1200} height={600} priority />   // priority for the LCP image
-<Link href="/products/42" prefetch>View</Link>
+const inter = Inter({ subsets: ["latin"] });   // downloaded at build time and served from your site
+
+<Image src="/hero.jpg" alt="Our studio" width={1200} height={600} priority />
+<body className={inter.className}>...</body>
 </textarea>
+<p><code>&lt;Image&gt;</code> automatically serves smaller, modern-format versions for small screens, loads images lazily as they scroll into view, and reserves their space so the page doesn't jump around while loading. <code>priority</code> is for the main image at the top of the page. <code>next/font</code> serves Google Fonts from your own site, with no layout shift.</p>
 
-<h2>Using Three.js / R3F with Next.js</h2>
-<textarea class="code" data-lang="jsx" data-file="src/components/Scene.tsx">
-"use client";
-import { Canvas } from "@react-three/fiber";
-export default function Scene() { return <Canvas>{/* … */}</Canvas>; }
-</textarea>
-<textarea class="code" data-lang="jsx" data-file="src/app/page.tsx">
-import dynamic from "next/dynamic";
-const Scene = dynamic(() => import("@/components/Scene"), { ssr: false, loading: () => <p>Loading 3D…</p> });
-// In newer versions, `ssr: false` must be used inside a Client Component. Real text content stays server-rendered for SEO.
-</textarea>
+<div class="callout mistake"><span class="label">Common mistakes</span><ul>
+<li><strong>Using <code>useState</code> or <code>onClick</code> without <code>"use client"</code></strong>: you get an error saying it only works in a Client Component. Move that part into its own client file.</li>
+<li><strong>Putting <code>"use client"</code> at the top of every page</strong> "to be safe": you lose server rendering's benefits. Only the interactive parts need it.</li>
+<li><strong>Naming the file wrong</strong>: it must be exactly <code>page.tsx</code>; <code>about.tsx</code> doesn't make a route.</li>
+<li><strong>Forgetting to <code>await params</code></strong>: in recent versions, it's a promise.</li>
+</ul></div>
 
-<h2>Deploying</h2>
-<ul>
-<li><strong>Vercel</strong> (made by the Next.js team): zero-config. Self-host with <code>next build &amp;&amp; next start</code> on Node, or Docker (<code>output: "standalone"</code>); Cloudflare, Netlify and others via adapters.</li>
-<li>Pick the right runtime per route: Node (full APIs) vs Edge (fast, limited APIs).</li>
-<li>Set environment variables per environment; only <code>NEXT_PUBLIC_*</code> reach the browser.</li>
-</ul>
+<section class="recap"><h2>Recap</h2><ul>
+<li>Next.js renders React on the server (per request, or in advance as static pages) as well as in the browser.</li>
+<li>Folders in <code>app/</code> are URLs; <code>page.tsx</code> makes a page; <code>[slug]</code> folders are dynamic, with <code>params</code> (a promise).</li>
+<li><code>layout.tsx</code> wraps pages and stays on screen between them; <code>&lt;Link&gt;</code> navigates and prefetches.</li>
+<li><code>metadata</code> / <code>generateMetadata</code> set titles and descriptions; <code>generateStaticParams</code> pre-builds dynamic pages.</li>
+<li>Components are Server Components by default (async, data, secrets, no JS sent). <code>"use client"</code> makes interactive Client Components.</li>
+</ul></section>
 
-<h2>When not to use Next.js</h2>
-<ul>
-<li>Pure client apps behind login with no SEO needs: Vite + React Router is simpler and cheaper to run.</li>
-<li>Content-heavy, mostly static sites: <strong>Astro</strong> ships far less JavaScript.</li>
-<li>If you don't want framework lock-in or complexity: keep your API separate (Fastify/Hono) and a thin frontend.</li>
-</ul>
-
-<section class="exercises"><h2>Exercises</h2><ol>
-<li>Create a Next.js app with: a static home page, a blog (Markdown or MDX, <code>generateStaticParams</code>), and a dynamic product page with SSR.</li>
-<li>Convert your Project 3 SPA's list/detail pages to Server Components; keep only the favorites button as a Client Component. Compare JavaScript bundle sizes.</li>
-<li>Use Suspense to stream a slow section. Verify in the Network tab that HTML arrives in chunks.</li>
-<li>Add per-page <code>generateMetadata</code> with Open Graph images; validate the results with a social card debugger.</li>
-<li>Embed an R3F scene with <code>dynamic(..., { ssr: false })</code> and make the surrounding page fully server-rendered text.</li>
-<li>Add ISR (<code>revalidate</code>) to a product list and trigger on-demand revalidation from a webhook route.</li>
+<section class="exercises"><h2>Practice</h2><ol>
+<li>Create the blog above: <code>lib/posts.ts</code>, a blog list page and a post page. Add a third post and check it appears.</li>
+<li>Add a <code>not-found.tsx</code> to the blog folder with a friendly message and a link back to the list. Visit <code>/blog/nope</code>.</li>
+<li>Add a <code>dashboard</code> folder with its own layout (a sidebar), and two pages inside it. Notice the sidebar stays put when you switch.</li>
+<li>Add the <code>NavLink</code> component and style the active link.</li>
+<li>Run <code>npm run build</code> and read the output: which routes were built as static (○ or ●) and which are dynamic (ƒ)?</li>
 </ol></section>
 
-<section class="checkpoint"><h2>Checkpoint</h2>
-<details><summary>Why are Server Components good for performance?</summary>They render on the server and send only HTML/RSC payload, shipping no component JavaScript to the browser, so less code to download, parse and hydrate.</details>
-<details><summary>Can a Client Component import a Server Component?</summary>No (it would pull server code into the bundle). Instead pass the Server Component as <code>children</code> or a prop from a Server Component parent.</details>
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>Which file creates the page at <code>/shop/shoes</code>?</summary><code>app/shop/shoes/page.tsx</code>.</details>
+<details><summary>Why can a Server Component use a secret API key, but a Client Component can't?</summary>A Server Component's code only runs on the server and is never sent to the browser. A Client Component's code is downloaded by every visitor, so anything in it is public.</details>
+<details><summary>Why does a layout keep its state when you navigate between its pages?</summary>Only the page part (<code>children</code>) is replaced; the layout around it isn't re-created.</details>
 </section>
 </article></main>
 <script src="assets/lessons.js"></script>

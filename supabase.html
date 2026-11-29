@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supabase</title>
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body data-slug="supabase">
+<main><article>
+<h1>Supabase: Postgres, auth &amp; storage as a service</h1>
+<p class="lede">Building a back end yourself means a server, a database, sign-up and login, password resets, file uploads, and keeping it all secure. A <dfn>backend-as-a-service</dfn> gives you all of that ready-made. Supabase is a popular one built on Postgres, the SQL database you already know. In this lesson you'll create a Supabase project, read and write data from TypeScript, add login, protect data with row-level security, and use storage and real-time updates.</p>
+
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Understand what a backend-as-a-service does, and its trade-offs.</li>
+<li>Create a Supabase project and a table.</li>
+<li>Query and change data with the <code>supabase-js</code> client, fully typed.</li>
+<li>Add sign-up and login with Supabase Auth.</li>
+<li>Protect every row with <strong>Row Level Security</strong> policies.</li>
+<li>Upload files with Storage, and get live updates with Realtime.</li>
+</ul><p class="time">About 80 minutes. Requires the Databases &amp; SQL and API design &amp; authentication lessons.</p></section>
+
+<h2>Why a backend-as-a-service?</h2>
+<p>Think about the to-do app. To give every user their own list, saved in the cloud, you'd need: a database, an API, password hashing, sessions, email confirmation, password reset emails, and rules about who can see what. That's weeks of work, and easy to get wrong.</p>
+<p>Supabase gives you, for each project:</p>
+<table>
+<tr><th>Feature</th><th>What it is</th></tr>
+<tr><td><strong>Database</strong></td><td>A real Postgres database, with a spreadsheet-like editor and a SQL editor in the browser</td></tr>
+<tr><td><strong>API</strong></td><td>Generated automatically from your tables: no server code needed for basic reads and writes</td></tr>
+<tr><td><strong>Auth</strong></td><td>Sign-up, login, magic links, "Sign in with Google/GitHub", password resets</td></tr>
+<tr><td><strong>Storage</strong></td><td>File uploads (avatars, images, documents)</td></tr>
+<tr><td><strong>Realtime</strong></td><td>Get notified instantly when data changes</td></tr>
+<tr><td><strong>Edge Functions</strong></td><td>Your own server code, in TypeScript, for things that need secrets (payments, emails, AI calls)</td></tr>
+</table>
+<div class="callout analogy"><span class="label">Analogy</span>Building your own back end is like building a house from scratch. A backend-as-a-service is moving into a furnished flat: you're living in it on day one. You have less control over the walls, but you can always move out later. Because Supabase is plain Postgres underneath, moving out is easier than with most services.</div>
+
+<h2>Step 1: create a project and a table</h2>
+<ol class="steps">
+<li>Sign up at <code>supabase.com</code> and create a new project. Choose a region near your users, and save the database password somewhere safe (a password manager).</li>
+<li>Open the <strong>SQL Editor</strong>, and run this to create a table for to-dos:</li>
+</ol>
+<textarea class="code" data-lang="sql">
+create table todos (
+  id bigint generated always as identity primary key,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  text text not null check (char_length(text) between 1 and 200),
+  done boolean not null default false,
+  created_at timestamptz not null default now()
+);
+</textarea>
+<ul>
+<li><code>auth.users</code> is a table Supabase manages for you, with one row per user who signs up.</li>
+<li><code>default auth.uid()</code> fills in the ID of the logged-in user automatically. Remember this; it's the key to security later.</li>
+<li><code>on delete cascade</code>: if a user deletes their account, their to-dos go too.</li>
+</ul>
+<p>Open the <strong>Table Editor</strong> to see your table. You can add rows there by hand, like a spreadsheet.</p>
+
+<h3>Your project's keys</h3>
+<p>In <strong>Project Settings → API Keys</strong> you'll find your project URL and two kinds of key:</p>
+<table>
+<tr><th>Key</th><th>Where it's safe</th></tr>
+<tr><td><strong>Publishable key</strong> (older projects call it the <em>anon</em> key)</td><td>In browser code. It's meant to be public: it only lets people do what your security policies allow.</td></tr>
+<tr><td><strong>Secret key</strong> (older projects: <em>service_role</em>)</td><td><strong>Only on a server.</strong> It bypasses all security policies and can read and delete everything.</td></tr>
+</table>
+<textarea class="code" data-lang="bash" data-file=".env (a Vite project)">
+VITE_SUPABASE_URL=https://abcdefgh.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+# Never put the secret key in a VITE_ (or NEXT_PUBLIC_) variable!
+</textarea>
+
+<h2>Step 2: the client, with types</h2>
+<textarea class="code" data-lang="bash">
+npm install @supabase/supabase-js
+npx supabase login                    # one-time: connects the CLI to your account
+npx supabase gen types typescript --project-id abcdefgh > src/database.types.ts
+</textarea>
+<p>That last command reads your tables and writes a TypeScript file describing them. Run it again whenever you change your tables. Then create one client for your app:</p>
+<textarea class="code" data-lang="ts" data-file="src/supabase.ts">
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "./database.types";
+
+export const supabase = createClient<Database>(
+  import.meta.env.VITE_SUPABASE_URL,
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+);
+
+// A handy type for one row of the todos table
+export type Todo = Database["public"]["Tables"]["todos"]["Row"];
+// { id: number; user_id: string; text: string; done: boolean; created_at: string }
+</textarea>
+<p>Thanks to <code>&lt;Database&gt;</code>, every query below is type-checked: misspell a table or column name and you get a red underline, and results come back with the right types.</p>
+
+<h2>Step 3: reading and writing data</h2>
+<p>The client builds SQL queries for you with chained methods. Every call returns <code>{ data, error }</code> instead of throwing, so always check <code>error</code>:</p>
+<textarea class="code" data-lang="ts" data-file="src/todos.ts">
+import { supabase, type Todo } from "./supabase";
+
+// SELECT * FROM todos WHERE done = false ORDER BY created_at DESC
+export async function getOpenTodos(): Promise<Todo[]> {
+  const { data, error } = await supabase
+    .from("todos")
+    .select("*")
+    .eq("done", false)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data;                 // Todo[]
+}
+
+// INSERT ... RETURNING *
+export async function addTodo(text: string): Promise<Todo> {
+  const { data, error } = await supabase.from("todos").insert({ text }).select().single();
+  if (error) throw error;
+  return data;
+}
+
+// UPDATE todos SET done = ... WHERE id = ...
+export async function setDone(id: number, done: boolean) {
+  const { error } = await supabase.from("todos").update({ done }).eq("id", id);
+  if (error) throw error;
+}
+
+// DELETE FROM todos WHERE id = ...
+export async function deleteTodo(id: number) {
+  const { error } = await supabase.from("todos").delete().eq("id", id);
+  if (error) throw error;
+}
+</textarea>
+<table>
+<tr><th>Method</th><th>SQL</th></tr>
+<tr><td><code>.select("id, text")</code></td><td><code>SELECT id, text</code></td></tr>
+<tr><td><code>.eq("col", v)</code>, <code>.neq</code>, <code>.gt</code>, <code>.lt</code>, <code>.in("col", [..])</code></td><td><code>WHERE col = v</code>, ...</td></tr>
+<tr><td><code>.ilike("text", "%milk%")</code></td><td>case-insensitive search</td></tr>
+<tr><td><code>.order("col", { ascending: false })</code>, <code>.limit(20)</code>, <code>.range(0, 19)</code></td><td><code>ORDER BY</code>, <code>LIMIT</code>, paging</td></tr>
+<tr><td><code>.single()</code></td><td>expect exactly one row (an object, not an array)</td></tr>
+</table>
+<p>Related tables can be loaded in the same query. If <code>posts</code> has an <code>author_id</code> referencing <code>profiles</code>, then <code>.select("id, title, author:profiles(name, avatar_url)")</code> returns each post with its author nested inside, typed.</p>
+
+<h2>Step 4: sign-up and login</h2>
+<textarea class="code" data-lang="ts" data-file="src/auth.ts">
+import { supabase } from "./supabase";
+
+export async function signUp(email: string, password: string) {
+  const { error } = await supabase.auth.signUp({ email, password });
+  if (error) throw error;     // by default, the user must click a link in a confirmation email
+}
+
+export async function logIn(email: string, password: string) {
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+}
+
+// No password: email the user a sign-in link
+export const sendMagicLink = (email: string) => supabase.auth.signInWithOtp({ email });
+
+// "Sign in with GitHub" (enable the provider in the dashboard first)
+export const logInWithGitHub = () => supabase.auth.signInWithOAuth({ provider: "github" });
+
+export const logOut = () => supabase.auth.signOut();
+
+// React to logins and logouts anywhere in your app
+supabase.auth.onAuthStateChange((event, session) => {
+  console.log(event, session?.user.email ?? "logged out");
+  // e.g. show the app or the login screen
+});
+</textarea>
+<p>Supabase handles the hard parts: hashing passwords, sending emails, issuing tokens, refreshing them, and storing the session in the browser. Configure email templates, redirect URLs and providers in <strong>Authentication</strong> in the dashboard.</p>
+
+<h2>Step 5: Row Level Security (the most important step)</h2>
+<p>Here's the catch with calling the database from the browser: your publishable key is public, so <em>anyone</em> can use it to send queries. What stops them reading everyone's to-dos? <dfn>Row Level Security</dfn> (RLS): rules, written in SQL, that Postgres checks for <strong>every row</strong> of every query.</p>
+<textarea class="code" data-lang="sql">
+-- 1. Turn it on. With RLS on and no policies, nobody can read or write anything.
+alter table todos enable row level security;
+
+-- 2. Allow each logged-in user to do things only with their own rows.
+create policy "Users can read their own todos"
+  on todos for select to authenticated
+  using ( (select auth.uid()) = user_id );
+
+create policy "Users can add their own todos"
+  on todos for insert to authenticated
+  with check ( (select auth.uid()) = user_id );
+
+create policy "Users can update their own todos"
+  on todos for update to authenticated
+  using ( (select auth.uid()) = user_id )
+  with check ( (select auth.uid()) = user_id );
+
+create policy "Users can delete their own todos"
+  on todos for delete to authenticated
+  using ( (select auth.uid()) = user_id );
+</textarea>
+<ul>
+<li><code>auth.uid()</code> is the ID of the user making the request, taken from their login token, which can't be faked.</li>
+<li><code>using (...)</code> decides which existing rows a user can see or change. <code>with check (...)</code> decides what new or changed rows are allowed.</li>
+<li>Now <code>supabase.from("todos").select("*")</code> automatically returns <em>only the current user's</em> to-dos. You don't add a filter; the database does it.</li>
+</ul>
+<div class="callout warn"><span class="label">Never skip RLS</span>A table without RLS, in a project whose key is in your front end, is readable and writable by the whole internet. The dashboard warns you about tables without it; take those warnings seriously. Test your policies by logging in as two different users and checking neither can see the other's data. And never put the secret key in front-end code: it ignores RLS completely.</div>
+
+<h2>Step 6: Storage (file uploads)</h2>
+<p>Create a <dfn>bucket</dfn> (a folder for files) called <code>avatars</code> in <strong>Storage</strong>. Buckets are protected by policies too, written the same way. Then:</p>
+<textarea class="code" data-lang="ts">
+export async function uploadAvatar(file: File, userId: string): Promise<string> {
+  const path = `${userId}/avatar.png`;
+  const { error } = await supabase.storage.from("avatars").upload(path, file, { upsert: true });
+  if (error) throw error;
+  const { data } = supabase.storage.from("avatars").getPublicUrl(path);   // for a public bucket
+  return data.publicUrl;
+}
+
+// <input type="file"> gives you File objects:
+// const file = input.files?.[0]; if (file) await uploadAvatar(file, user.id);
+</textarea>
+
+<h2>Step 7: Realtime</h2>
+<p>Supabase can tell your app the moment a row changes, which is ideal for chat, live dashboards, or the same to-do list open on two devices. Enable Realtime for the table in the Table Editor, then subscribe:</p>
+<textarea class="code" data-lang="ts">
+const channel = supabase
+  .channel("todo-changes")
+  .on("postgres_changes", { event: "*", schema: "public", table: "todos" }, (payload) => {
+    console.log(payload.eventType, payload.new);   // "INSERT" | "UPDATE" | "DELETE"
+    // update your list, e.g. reload it or patch it in place
+  })
+  .subscribe();
+
+// When the component or page goes away:
+// supabase.removeChannel(channel);
+</textarea>
+<p>Realtime respects RLS: users only receive changes to rows they're allowed to see.</p>
+
+<h2>Using Supabase with frameworks</h2>
+<ul>
+<li><strong>React or Vue with Vite</strong>: the client above works as-is. Keep the current session in state (a React context, or a Pinia store), updated from <code>onAuthStateChange</code>.</li>
+<li><strong>Next.js</strong>: install <code>@supabase/ssr</code> as well. It provides a browser client and a server client that keeps the session in cookies, so Server Components and Server Actions know who's logged in. Supabase's docs have a step-by-step Next.js guide.</li>
+<li><strong>Secrets</strong> (payments, sending emails, calling an AI API): put that code in an <strong>Edge Function</strong> (TypeScript, running on Supabase's servers) or your own server, never in the browser.</li>
+</ul>
+
+<h2>Trade-offs</h2>
+<table>
+<tr><th>Good</th><th>Watch out for</th></tr>
+<tr><td>A full back end in minutes; great free tier for learning</td><td>Free projects are paused after a period of inactivity; check current limits</td></tr>
+<tr><td>It's real Postgres: SQL, joins, transactions, extensions</td><td>Security depends on <em>you</em> writing correct RLS policies</td></tr>
+<tr><td>Open source: you can self-host, or move your database elsewhere</td><td>Complex business logic still needs server code (Edge Functions or your own API)</td></tr>
+</table>
+<p>Firebase (next lesson) is the other big backend-as-a-service. The main difference: Supabase is relational (SQL), Firebase's database is document-based (like MongoDB).</p>
+
+<div class="callout mistake"><span class="label">Common mistakes</span><ul>
+<li><strong>RLS off</strong>, or a policy like <code>using (true)</code> on private data.</li>
+<li><strong>The secret key in browser code.</strong></li>
+<li><strong>Ignoring <code>error</code></strong>: Supabase calls don't throw by default, so a failed query silently returns <code>data: null</code>.</li>
+<li><strong>Stale types</strong>: re-run <code>supabase gen types</code> after changing tables.</li>
+</ul></div>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li>Supabase = Postgres + auto-generated API + Auth + Storage + Realtime + Edge Functions.</li>
+<li>Publishable key in the browser (safe with RLS); secret key only on servers.</li>
+<li><code>createClient&lt;Database&gt;</code> with generated types; queries like <code>.from("t").select().eq().order()</code> return <code>{ data, error }</code>.</li>
+<li><code>supabase.auth</code>: <code>signUp</code>, <code>signInWithPassword</code>, <code>signInWithOtp</code>, <code>signInWithOAuth</code>, <code>onAuthStateChange</code>.</li>
+<li>RLS policies using <code>auth.uid()</code> decide, per row, who can read and write.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2><ol>
+<li>Create the <code>todos</code> table and its four policies.</li>
+<li>Turn the Vue to-do app (or Project 2's to-do list) into a cloud app: a login screen, then the user's own to-dos stored in Supabase.</li>
+<li>Sign up as two users in two browsers (or a private window) and confirm each sees only their own to-dos.</li>
+<li>Add a <code>profiles</code> table with a display name and avatar, an avatar upload, and show the name in your app.</li>
+<li>Add Realtime so a to-do added in one browser appears in the other without refreshing.</li>
+</ol></section>
+
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>The publishable key is in your JavaScript bundle. Why is that OK?</summary>It only identifies your project. What anyone can actually do with it is limited by your Row Level Security policies.</details>
+<details><summary>What does <code>using ( (select auth.uid()) = user_id )</code> do?</summary>It makes Postgres only show (or allow changes to) rows whose <code>user_id</code> matches the logged-in user making the request.</details>
+<details><summary>Where should code that charges a credit card run?</summary>On a server: a Supabase Edge Function or your own back end, using secret keys that never reach the browser.</details>
+</section>
+</article></main>
+<script src="assets/lessons.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

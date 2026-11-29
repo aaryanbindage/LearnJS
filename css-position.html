@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Positioning</title>
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body data-slug="css-position">
+<main><article>
+<h1>Positioning: badges, sticky headers &amp; overlays</h1>
+<p class="lede">Flexbox and Grid handle the main layout. But some things need to break out of the normal flow: a "Sale" badge on the corner of a card, a header that sticks to the top as you scroll, a pop-up over the page. That's what the <code>position</code> property is for. This lesson covers its five values, and how to control which things appear on top.</p>
+
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Understand "normal flow", and the five <code>position</code> values.</li>
+<li>Nudge elements with <code>relative</code>.</li>
+<li>Place a badge exactly with <code>absolute</code>.</li>
+<li>Make a header stick with <code>sticky</code>, and a button stay put with <code>fixed</code>.</li>
+<li>Control stacking with <code>z-index</code>.</li>
+</ul><p class="time">About 30 minutes. Requires: Grid.</p></section>
+
+<h2>Normal flow</h2>
+<p>Everything you've done so far happens in <dfn>normal flow</dfn>: block boxes stack down the page, inline boxes flow along lines, and flex and grid items go where their container puts them. Every box takes up space and pushes the others along. That's the default, <code>position: static</code>, and it's what you want almost all the time.</p>
+<p>The other values let a box move, or step out of the flow completely. To place it, you then use four <dfn>offset</dfn> properties: <code>top</code>, <code>right</code>, <code>bottom</code> and <code>left</code>.</p>
+
+<h2><code>relative</code>: a nudge</h2>
+<p><code>position: relative</code> moves a box from where it would normally be, but its original space is kept, so nothing else moves:</p>
+<textarea class="code" data-lang="css" data-run data-height="190px" data-html='<div class="box">One</div><div class="box moved">Two (moved)</div><div class="box">Three</div>'>
+.box { background-color: lightsteelblue; padding: 12px; margin: 6px 0; width: 160px; }
+
+.moved {
+  position: relative;
+  top: 10px;        /* 10px down from where it would be */
+  left: 40px;       /* 40px right */
+  background-color: tomato;
+}
+</textarea>
+<p>Notice "Three" didn't move, and "Two" now overlaps it. On its own, <code>relative</code> is rarely useful. Its real job is the next one.</p>
+
+<h2><code>absolute</code>: exactly here</h2>
+<p><code>position: absolute</code> takes a box out of the flow completely (other boxes act as if it isn't there) and places it relative to its nearest <strong>positioned ancestor</strong>: the closest parent that has a <code>position</code> other than <code>static</code>.</p>
+<p>So the pattern is always the same pair: <code>position: relative</code> on the parent (with no offsets, so it doesn't move), and <code>position: absolute</code> on the child.</p>
+<textarea class="code" data-lang="css" data-run data-height="250px" data-html='<article class="card"><span class="badge">Sale</span><img src="https://picsum.photos/id/225/240/140" alt="A cup of tea" width="240" height="140"><h3>Herbal tea</h3><p>£3.50</p></article>'>
+.card {
+  position: relative;          /* the badge is placed relative to the card */
+  width: 240px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.card img { display: block; }
+.card h3, .card p { margin: 8px 12px; }
+
+.badge {
+  position: absolute;
+  top: 10px;                   /* 10px from the card's top edge */
+  right: 10px;                 /* 10px from its right edge */
+  background-color: crimson;
+  color: white;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-weight: bold;
+}
+</textarea>
+<div class="try"><span class="label">Try it</span><ol>
+<li>Change <code>right: 10px</code> to <code>left: 10px</code>, then try <code>bottom</code>.</li>
+<li>Delete <code>position: relative</code> from <code>.card</code>. The badge jumps to the corner of the whole page, because now no ancestor is positioned. This is the most common positioning bug.</li>
+</ol></div>
+<p>Use <code>absolute</code> for small decorations attached to something: badges, close buttons in a corner, an icon inside a text field, a caption over a picture. Don't use it for page layout: because absolute boxes don't take up space, things overlap as soon as the content or screen size changes.</p>
+<h3>Covering the whole parent: <code>inset</code></h3>
+<p><code>inset: 0</code> is shorthand for <code>top: 0; right: 0; bottom: 0; left: 0</code>: stretch to cover the positioned parent completely. Great for a caption over an image:</p>
+<textarea class="code" data-lang="css" data-run data-height="220px" data-html='<figure class="hero"><img src="https://picsum.photos/id/1018/400/200" alt="Mountains under a cloudy sky" width="400" height="200"><figcaption>Mountains, at dawn</figcaption></figure>'>
+.hero { position: relative; margin: 0; width: 400px; max-width: 100%; }
+.hero img { display: block; width: 100%; height: auto; }
+
+.hero figcaption {
+  position: absolute;
+  inset: 0;                                     /* cover the whole figure */
+  display: grid;
+  place-items: center;
+  color: white;
+  font-size: 1.5rem;
+  background-color: rgb(0 0 0 / 0.35);          /* darken the image so the text is readable */
+}
+</textarea>
+
+<h2><code>sticky</code>: stays in view as you scroll</h2>
+<p>A sticky element behaves normally until you scroll it to its offset, then sticks there while its parent is still on screen. Scroll inside the result:</p>
+<textarea class="code" data-lang="css" data-run data-height="240px" data-html='<header class="top">I am a sticky header</header><p>Scroll down.</p><p>Keep going...</p><p>The header stays at the top.</p><p>It is still in the normal flow, so it took up space at the start.</p><p>More text.</p><p>More text.</p><p>More text.</p><p>More text.</p><p>More text.</p><p>The end.</p>'>
+body { margin: 0; }
+
+.top {
+  position: sticky;
+  top: 0;                     /* stick when it reaches the top edge */
+  background-color: #1f2937;
+  color: white;
+  padding: 12px;
+}
+
+p { margin: 16px 12px; }
+</textarea>
+<p>Sticky needs an offset (<code>top: 0</code>) to work. Typical uses: site headers, table headings, and the headings in long lists (like a phone's contacts).</p>
+
+<h2><code>fixed</code>: stuck to the window</h2>
+<p><code>position: fixed</code> places a box relative to the browser window itself, and it stays there while the page scrolls underneath. Like <code>absolute</code>, it's taken out of the flow:</p>
+<textarea class="code" data-lang="css" data-run data-height="220px" data-html='<p>Scroll down: the button stays in the corner.</p><p>Text.</p><p>Text.</p><p>Text.</p><p>Text.</p><p>Text.</p><p>Text.</p><p>Text.</p><p>Text.</p><button class="chat">Chat with us</button>'>
+.chat {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 999px;
+  background-color: seagreen;
+  color: white;
+  font: inherit;
+}
+</textarea>
+<p>Use it sparingly: on a small phone screen, fixed things cover the content people are trying to read. (For pop-up dialogs, HTML has a ready-made <code>&lt;dialog&gt;</code> element, which you'll meet in Part 4 when you add JavaScript.)</p>
+
+<h2>What's on top? <code>z-index</code></h2>
+<p>When positioned boxes overlap, later ones in the HTML appear on top. <code>z-index</code> changes that: a higher number comes forward. (Think of the "z axis" coming out of the screen towards you.)</p>
+<textarea class="code" data-lang="css" data-run data-height="190px" data-html='<div class="stack"><div class="sq a">A</div><div class="sq b">B</div><div class="sq c">C</div></div>'>
+.stack { position: relative; height: 170px; }
+.sq { position: absolute; width: 100px; height: 100px; color: white; font-size: 2rem; padding: 8px; }
+
+.a { top: 0;    left: 0;    background-color: crimson;   z-index: 3; }   /* try 1 */
+.b { top: 30px; left: 40px; background-color: seagreen;  z-index: 2; }
+.c { top: 60px; left: 80px; background-color: royalblue; z-index: 1; }   /* try 5 */
+</textarea>
+<ul>
+<li><code>z-index</code> only works on positioned elements (and flex and grid items).</li>
+<li>Keep the numbers small and planned: for example, 1 for raised things, 10 for sticky headers, 100 for menus and pop-ups. A codebase full of <code>z-index: 99999</code> is a codebase where nobody knows what's on top.</li>
+<li>If a high <code>z-index</code> doesn't work, a parent probably has its own stacking order (things like <code>opacity</code> below 1 or <code>transform</code> cause this). An element can never escape above its parent's layer.</li>
+</ul>
+
+<section class="recap"><h2>Recap</h2><table>
+<tr><th>Value</th><th>Takes up space?</th><th>Positioned relative to</th><th>Use for</th></tr>
+<tr><td><code>static</code></td><td>Yes</td><td>(not positioned)</td><td>Almost everything</td></tr>
+<tr><td><code>relative</code></td><td>Yes (original spot)</td><td>Where it would be</td><td>The parent of absolute children</td></tr>
+<tr><td><code>absolute</code></td><td>No</td><td>Nearest positioned ancestor</td><td>Badges, icons, overlays</td></tr>
+<tr><td><code>sticky</code></td><td>Yes</td><td>Normal, until it reaches its offset while scrolling</td><td>Headers, table headings</td></tr>
+<tr><td><code>fixed</code></td><td>No</td><td>The browser window</td><td>Floating buttons, banners</td></tr>
+</table><ul>
+<li>Offsets: <code>top</code>, <code>right</code>, <code>bottom</code>, <code>left</code>; <code>inset: 0</code> covers the parent.</li>
+<li><code>z-index</code>: higher numbers on top; keep it small and planned.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2>
+<textarea class="code" data-lang="css" data-run data-height="300px" data-html='<header class="site-header">My Site</header><div class="avatar"><img src="https://picsum.photos/id/1027/80/80" alt="Profile photo" width="80" height="80"><span class="dot" aria-label="Online"></span></div><p>Scroll...</p><p>Text.</p><p>Text.</p><p>Text.</p><p>Text.</p><p>Text.</p><p>Text.</p><p>Text.</p><a class="top-link" href="#">↑ Top</a>'>
+/* Practice space */
+
+</textarea>
+<ol>
+<li>Make the header sticky at the top, with a background.</li>
+<li>Make the avatar picture round, and put the green "online" dot (12px circle) on its bottom-right corner.</li>
+<li>Fix the "Top" link to the bottom-right corner of the window.
+<details><summary>Show an answer</summary><textarea class="code" data-lang="css" data-run data-height="300px" data-html='<header class="site-header">My Site</header><div class="avatar"><img src="https://picsum.photos/id/1027/80/80" alt="Profile photo" width="80" height="80"><span class="dot" aria-label="Online"></span></div><p>Scroll...</p><p>Text.</p><p>Text.</p><p>Text.</p><p>Text.</p><p>Text.</p><p>Text.</p><p>Text.</p><a class="top-link" href="#">↑ Top</a>'>
+.site-header { position: sticky; top: 0; background-color: #111827; color: white; padding: 12px; z-index: 10; }
+.avatar { position: relative; width: 80px; margin-top: 12px; }
+.avatar img { border-radius: 50%; display: block; }
+.dot { position: absolute; right: 4px; bottom: 4px; width: 12px; height: 12px; border-radius: 50%; background-color: limegreen; border: 2px solid white; }
+.top-link { position: fixed; right: 16px; bottom: 16px; background-color: white; padding: 6px 10px; border-radius: 6px; box-shadow: 0 2px 8px rgb(0 0 0 / 0.2); }
+</textarea></details></li>
+</ol></section>
+
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>An absolutely positioned badge appears in the corner of the page instead of its card. Why?</summary>None of its ancestors is positioned. Add <code>position: relative</code> to the card.</details>
+<details><summary>What's the difference between <code>sticky</code> and <code>fixed</code>?</summary>A sticky element stays in the normal flow and only sticks once you scroll it to its offset (and only while its parent is visible). A fixed element is always placed relative to the window and takes up no space.</details>
+<details><summary>Why not use <code>position: absolute</code> to lay out a whole page?</summary>Absolute boxes don't take up space, so when the content or screen size changes, they overlap. Flexbox and Grid adapt.</details>
+</section>
+</article></main>
+<script src="assets/lessons.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

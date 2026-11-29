@@ -3,69 +3,246 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Project 1 — Responsive Portfolio</title>
+<title>Project: your portfolio site</title>
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body data-slug="p1-portfolio">
 <main><article>
-<h1>Project 1 — Responsive portfolio</h1>
-<p class="lede">Combine everything from HTML and CSS into a real, deployable personal site. No JavaScript needed.</p>
+<h1>Project: your own portfolio site</h1>
+<p class="lede">Time to put Parts 1 and 2 together and build a real website about you, then put it online with its own address you can share. It's broken into small milestones, so you always know what to do next. There's no JavaScript; that starts in Part 3. Take your time: spread it over several sessions if you like.</p>
 
-<h2>Requirements</h2>
-<ol>
-<li><strong>Semantic structure</strong>: <code>header</code> + <code>nav</code>, <code>main</code> with sections (Hero, About, Projects, Contact), <code>footer</code>. One <code>h1</code>.</li>
-<li><strong>Design tokens</strong> in <code>:root</code>: colors, spacing scale, radius, font sizes via <code>clamp()</code>.</li>
-<li><strong>Layout</strong>: grid for the page and the project gallery (<code>auto-fit/minmax</code>), flex for the navbar and cards.</li>
-<li><strong>Responsive</strong>: mobile-first, looks right from 320px to 1600px; at least one container query.</li>
-<li><strong>Dark mode</strong> through <code>prefers-color-scheme</code> and a manual override.</li>
-<li><strong>Motion</strong>: hover/focus transitions, one keyframe animation, and a reduced-motion fallback.</li>
-<li><strong>Accessibility</strong>: skip link, labeled contact form, visible focus, contrast ≥ 4.5:1. Lighthouse Accessibility = 100.</li>
-<li><strong>Performance</strong>: sized images, lazy-loading, modern formats. Lighthouse Performance ≥ 90.</li>
+<section class="goals"><h2>By the end you will have</h2><ul>
+<li>A personal site with a header, an introduction, an about section, projects, a contact form and a footer.</li>
+<li>Semantic, accessible HTML.</li>
+<li>A design built on CSS variables, with a dark mode.</li>
+<li>A layout that works on phones and big screens.</li>
+<li>The site live on the internet.</li>
+</ul><p class="time">About 3 to 5 hours, in several sittings.</p></section>
+
+<div class="callout tip"><span class="label">Before you start</span>Don't have projects yet? That's fine. Use placeholders ("Coming soon: a weather app"), or show things you've made in this course so far, or things from outside coding (drawings, writing, a club you run). You'll update the site as you go through the course.</div>
+
+<h2>Milestone 1: plan it (15 minutes)</h2>
+<ol class="steps">
+<li>On paper, sketch the page twice: once on a phone (one column), once on a laptop. Draw boxes for the header, an introduction with your name, an about section, projects, contact and the footer.</li>
+<li>Choose two or three colours and one or two fonts (see the Text &amp; fonts lesson). Sites like <code>coolors.co</code> help with colours; check text contrast.</li>
+<li>Write your text first, in a plain document: a one-line introduction, a short paragraph about you, two or three project descriptions. Real words make design much easier than "lorem ipsum".</li>
 </ol>
 
-<h2>Starter</h2>
-<textarea class="code" data-lang="html" data-run>
-<style>
-  :root { --bg:#fbfaf8; --text:#1d1d1f; --brand:#5b3df5; --radius:14px; --s:1rem; }
-  @media (prefers-color-scheme: dark){ :root{ --bg:#131217; --text:#ecebf1; --brand:#9b86ff; } }
-  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.6 system-ui}
-  .skip{position:absolute;left:-999px} .skip:focus{left:8px;top:8px;background:var(--brand);color:#fff;padding:.5rem 1rem;z-index:9}
-  header{display:flex;align-items:center;gap:1.5rem;padding:var(--s) 5vw}
-  header strong{margin-right:auto}
-  nav a{color:inherit;margin-left:1rem;text-underline-offset:4px}
-  .hero{padding:12vh 5vw;max-width:60rem}
-  .hero h1{font-size:clamp(2.2rem,7vw,4.5rem);line-height:1.05;letter-spacing:-.03em;margin:0 0 .4em;text-wrap:balance}
-  .projects{display:grid;gap:var(--s);padding:0 5vw 10vh;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
-  .project{border:1px solid #8884;border-radius:var(--radius);padding:var(--s);transition:transform .2s,box-shadow .2s}
-  .project:hover{transform:translateY(-4px);box-shadow:0 12px 30px #0002}
-</style>
-<a class="skip" href="#main">Skip to content</a>
-<header><strong>Your Name</strong><nav aria-label="Main"><a href="#work">Work</a><a href="#contact">Contact</a></nav></header>
-<main id="main">
-  <section class="hero"><h1>I design and build things for the web.</h1><p>Replace this starter with your own story.</p></section>
-  <section id="work" class="projects" aria-label="Projects">
-    <article class="project"><h2>Project One</h2><p>What it is and what you did.</p></article>
-    <article class="project"><h2>Project Two</h2><p>What it is and what you did.</p></article>
-    <article class="project"><h2>Project Three</h2><p>What it is and what you did.</p></article>
-  </section>
-</main>
+<h2>Milestone 2: the HTML (45 minutes)</h2>
+<p>Create a new folder called <code>portfolio</code>, open it in your editor, and create <code>index.html</code> and <code>styles.css</code>. Write the HTML only, with no CSS yet. Here's a skeleton to start from; change all the text to your own:</p>
+<textarea class="code" data-lang="html" data-file="index.html" data-run data-height="460px">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sam Baker – web developer</title>
+  <meta name="description" content="Sam Baker builds friendly, accessible websites.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <a class="logo" href="#">Sam Baker</a>
+    <nav aria-label="Main">
+      <ul class="menu">
+        <li><a href="#about">About</a></li>
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <h1>Hi, I'm Sam. I build friendly websites.</h1>
+      <p>I'm learning web development, one project at a time.</p>
+      <a class="button" href="#projects">See my work</a>
+    </section>
+
+    <section id="about">
+      <h2>About me</h2>
+      <img src="https://picsum.photos/id/1005/240/240" alt="Sam smiling outdoors" width="240" height="240">
+      <p>Write a short paragraph about who you are and what you enjoy.</p>
+    </section>
+
+    <section id="projects">
+      <h2>Projects</h2>
+      <div class="projects">
+        <article class="project">
+          <img src="https://picsum.photos/id/180/600/360" alt="Screenshot of the recipe page" width="600" height="360" loading="lazy">
+          <h3>Recipe page</h3>
+          <p>A responsive recipe page, my first website.</p>
+          <a href="#">View project</a>
+        </article>
+        <!-- Two more projects like the one above -->
+      </div>
+    </section>
+
+    <section id="contact">
+      <h2>Contact</h2>
+      <form class="contact-form" action="https://formspree.io/f/your-form-id" method="post">
+        <label for="name">Name</label>
+        <input id="name" name="name" autocomplete="name" required>
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" required>
+        <label for="message">Message</label>
+        &lt;textarea id="message" name="message" rows="5" required>&lt;/textarea>
+        <button>Send message</button>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>&copy; 2026 Sam Baker · <a href="https://github.com/">GitHub</a></p>
+  </footer>
+</body>
+</html>
+</textarea>
+<p>Two new things in there:</p>
+<ul>
+<li>The <strong>skip link</strong> lets keyboard users jump past the menu straight to the content. You'll hide it until it's focused in milestone 4.</li>
+<li>The form's <code>action</code> points to <strong>Formspree</strong>, a free service that emails you form messages, so the form works without your own server. Create a free account at <code>formspree.io</code> to get your own form address (or leave it for now).</li>
+</ul>
+<p><strong>Check:</strong> open the page in your browser (with Live Server, or <code>npx vite</code> in the folder). It should look plain but make complete sense, with every link working. Run the HTML validator (<code>validator.w3.org</code>) and fix any errors.</p>
+
+<h2>Milestone 3: the foundations (30 minutes)</h2>
+<p>Start <code>styles.css</code> with your variables and base styles. Use your own colours and fonts:</p>
+<textarea class="code" data-lang="css" data-file="styles.css">
+:root {
+  color-scheme: light dark;
+  --bg: #fffdf8;
+  --surface: #ffffff;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --brand: #b45309;
+  --border: #e5e7eb;
+
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 2rem;
+  --space-4: 4rem;
+  --radius: 0.75rem;
+  --font-body: system-ui, sans-serif;
+  --font-heading: Georgia, serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111827;
+    --surface: #1f2937;
+    --text: #e5e7eb;
+    --muted: #9ca3af;
+    --brand: #fbbf24;
+    --border: #374151;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  line-height: 1.6;
+  color: var(--text);
+  background-color: var(--bg);
+}
+
+h1, h2, h3 { font-family: var(--font-heading); line-height: 1.2; text-wrap: balance; }
+a { color: var(--brand); text-underline-offset: 3px; }
+img { max-width: 100%; height: auto; display: block; }
+button, input, textarea { font: inherit; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
 </textarea>
 
-<h2>Stretch goals</h2>
+<h2>Milestone 4: header, skip link and sections (45 minutes)</h2>
+<p>Mobile first: style everything for a phone-sized window first (use DevTools' device toolbar at about 375px).</p>
+<ol class="steps">
+<li><strong>Content width</strong>: give each <code>section</code> and the header a <code>max-width</code> (about <code>60rem</code>), <code>margin: 0 auto</code>, and side padding of <code>var(--space-2)</code>, so content never touches the screen edges.</li>
+<li><strong>Header</strong>: on phones, the logo with the menu below; the menu is a flex row with no bullets and a gap.</li>
+<li><strong>Skip link</strong>: hide it off-screen until it's focused:</li>
+</ol>
+<textarea class="code" data-lang="css">
+.skip-link {
+  position: absolute;
+  left: var(--space-2);
+  top: -100px;                 /* off the top of the screen */
+  background-color: var(--brand);
+  color: white;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  z-index: 100;
+}
+.skip-link:focus { top: var(--space-2); }     /* slides into view when tabbed to */
+</textarea>
+<ol class="steps" start="4">
+<li><strong>Hero</strong>: plenty of space (<code>padding-block: var(--space-4)</code>), a fluid heading with <code>clamp()</code>, and the "See my work" link styled as a button.</li>
+<li><strong>Sections</strong>: space between them (<code>padding-block: var(--space-3)</code>).</li>
+</ol>
+<p><strong>Check:</strong> press <kbd>Tab</kbd> once after the page loads. The skip link should appear; press <kbd>Enter</kbd> and focus jumps to the content.</p>
+
+<h2>Milestone 5: projects and contact (45 minutes)</h2>
+<ol class="steps">
+<li><strong>Projects grid</strong>: <code>display: grid</code> with <code>repeat(auto-fit, minmax(min(16rem, 100%), 1fr))</code> and a gap. (The <code>min(16rem, 100%)</code> stops a column overflowing on very narrow phones.)</li>
+<li><strong>Project cards</strong>: surface background, border, rounded corners (<code>overflow: hidden</code> clips the image's corners), padding for the text. Make each card a flex column so the "View project" links line up at the bottom (<code>margin-top: auto</code>).</li>
+<li><strong>Contact form</strong>: a flex or grid column with a gap; inputs full-width with padding, a border and rounded corners; a clear button style.</li>
+<li><strong>Footer</strong>: muted text, centred, with space above it.</li>
+</ol>
+
+<h2>Milestone 6: bigger screens (30 minutes)</h2>
+<p>Now widen the window slowly. Where does it start to look stretched? Add a media query there (probably around 640–800px):</p>
 <ul>
-<li>Scroll-driven reading-progress bar.</li>
-<li>Smooth page transitions with <code>@view-transition</code>.</li>
-<li>Deploy to GitHub Pages or Netlify and share the link.</li>
+<li>The header becomes one row: logo on the left, menu on the right.</li>
+<li>The about section puts the photo beside the text (Flexbox or a two-column grid).</li>
+<li>Optionally: make the header sticky.</li>
 </ul>
 
-<section class="checkpoint"><h2>Self-review checklist</h2>
-<details><summary>Can I answer yes to all of these?</summary>
-<ul><li>Resizing from 320px to 1600px never causes horizontal scroll.</li>
-<li>I can tab through everything and always see where focus is.</li>
-<li>Changing one token (e.g., <code>--brand</code>) re-themes the whole site.</li>
-<li>No <code>!important</code>, no id selectors for styling, no inline styles.</li>
-<li>HTML validates with zero errors.</li></ul></details>
-</section>
+<h2>Milestone 7: polish (30 minutes)</h2>
+<ul>
+<li>Hover and focus effects with transitions: buttons darken, project cards lift.</li>
+<li>One small keyframe animation, such as the hero text fading in.</li>
+<li>The <code>prefers-reduced-motion</code> rule from the last lesson.</li>
+<li>Check dark mode (switch your system setting): every colour should come from a variable.</li>
+</ul>
+
+<h2>Milestone 8: test it (20 minutes)</h2>
+<p>Go through the accessibility checklist from the Tables &amp; accessibility lesson, then:</p>
+<ol class="steps">
+<li><strong>Keyboard test</strong>: use the whole page with only the keyboard.</li>
+<li><strong>Sizes</strong>: check at 320px, 375px, 768px, 1280px and 1600px in DevTools. Nothing should overflow sideways.</li>
+<li><strong>Zoom</strong>: 200% zoom still works.</li>
+<li><strong>Lighthouse</strong>: run it (DevTools → Lighthouse). Aim for 100 in Accessibility, and fix what it suggests for Performance (usually image sizes).</li>
+</ol>
+
+<h2>Milestone 9: put it online (20 minutes)</h2>
+<p>A static site like this (just HTML, CSS and images) can be hosted for free. The easiest way to start:</p>
+<ol class="steps">
+<li>Go to <code>app.netlify.com/drop</code> and create a free account.</li>
+<li>Drag your <code>portfolio</code> folder onto the page. After a few seconds, you get a live address like <code>https://silly-name-123.netlify.app</code>. You can change the name in the site settings.</li>
+<li>Open it on your phone. That's your website, on the internet.</li>
+</ol>
+<p>To update it, drag the folder again. Later in the course you'll learn Git and GitHub, and then sites can update themselves every time you save your work. (GitHub Pages, which hosts this course, is another free option.)</p>
+
+<section class="recap"><h2>Self-review checklist</h2><ul>
+<li>One <code>&lt;h1&gt;</code>; headings in order; <code>header</code>, <code>nav</code>, <code>main</code>, <code>footer</code>.</li>
+<li>Every image has suitable <code>alt</code>, <code>width</code> and <code>height</code>; images below the top are <code>loading="lazy"</code>.</li>
+<li>Every form field has a label.</li>
+<li>Colours, spacing and fonts come from variables; dark mode works.</li>
+<li>Mobile-first CSS with one or two media queries; nothing overflows at 320px.</li>
+<li>Visible focus styles; skip link works; reduced motion respected.</li>
+<li>No <code>!important</code> (except in the reduced-motion rule), no ids in CSS selectors, no inline <code>style</code> attributes.</li>
+<li>It's online, and you've sent the link to someone.</li>
+</ul></section>
+
+<section class="exercises"><h2>Stretch goals</h2><ol>
+<li>Add a second page (for example, a page about one project), sharing the same header, footer and stylesheet.</li>
+<li>Use a Google Font for headings.</li>
+<li>Add a print stylesheet (<code>@media print</code>) that hides the navigation and form.</li>
+<li>Buy a domain name and connect it to Netlify (optional, and costs money).</li>
+</ol></section>
 </article></main>
 <script src="assets/lessons.js"></script>
 <script src="assets/course.js"></script>

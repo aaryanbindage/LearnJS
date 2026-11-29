@@ -3,119 +3,207 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lesson 7 — CSS Grid</title>
+<title>CSS Grid</title>
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body data-slug="07-css-grid">
 <main><article>
-<h1>Lesson 7 — CSS Grid</h1>
-<p class="lede">Grid lays out in <strong>two dimensions</strong>: rows and columns at once. Use it for page layouts, galleries and dashboards. Flex and grid combine freely.</p>
+<h1>CSS Grid: rows and columns</h1>
+<p class="lede">Flexbox arranges things in one direction: a row <em>or</em> a column. <em>Grid</em> arranges them in two at once: rows <em>and</em> columns, like a spreadsheet or the layout of a magazine page. It's the tool for photo galleries, card grids and whole-page layouts, and some of its tricks are almost magic.</p>
 
-<h2>Defining tracks</h2>
-<textarea class="code" data-lang="html" data-run>
-<style>
-  body { font-family: system-ui; margin: 8px; }
-  .grid {
-    display: grid;
-    grid-template-columns: 120px 1fr 2fr;   /* fixed, 1 share, 2 shares */
-    gap: 10px;
-  }
-  .grid > div { background: #7c5cff; color: #fff; padding: 1rem; border-radius: 8px; }
-  .wide { grid-column: 1 / -1; background: #1d1b2e !important; }  /* full width */
-  .tall { grid-row: span 2; }
-</style>
-<div class="grid">
-  <div>A</div><div class="tall">B (spans 2 rows)</div><div>C</div>
-  <div>D</div><div>E</div>
-  <div class="wide">Full width</div>
-</div>
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Create a grid with columns and rows.</li>
+<li>Use the <code>fr</code> unit and <code>repeat()</code>.</li>
+<li>Make a responsive grid that needs no media queries.</li>
+<li>Make items span several columns or rows.</li>
+<li>Lay out a whole page with named areas.</li>
+<li>Know when to use Grid and when to use Flexbox.</li>
+</ul><p class="time">About 45 minutes. Requires: Flexbox.</p></section>
+
+<h2>Step 1: columns</h2>
+<p>Like Flexbox, Grid goes on the parent. Then you describe the columns with <code>grid-template-columns</code>, one size per column:</p>
+<textarea class="code" data-lang="css" data-run data-height="200px" data-html='<div class="grid"><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div></div>'>
+.grid {
+  display: grid;
+  grid-template-columns: 150px 150px 150px;     /* three columns, 150px each */
+  gap: 10px;
+}
+
+.grid div { background-color: teal; color: white; padding: 20px; text-align: center; }
 </textarea>
-<ul>
-<li><code>fr</code> is a fraction of the <em>leftover</em> space. <code>repeat(3, 1fr)</code> makes three equal columns.</li>
-<li><code>minmax(200px, 1fr)</code>: a track at least 200px, at most one share.</li>
-<li>Lines are numbered from 1; negative numbers count from the end (<code>-1</code> is the last line).</li>
-</ul>
+<p>Three sizes, so three columns. The items fill them in order, left to right, then wrap onto a new row automatically. Rows are created as needed. <code>gap</code> works just like in Flexbox.</p>
+<div class="try"><span class="label">Try it</span>Add a fourth <code>150px</code>. Then try <code>100px 250px 100px</code>.</div>
 
-<h2>The responsive grid with no media queries</h2>
-<p>Resize the preview. Columns appear and disappear automatically.</p>
-<textarea class="code" data-lang="html" data-run>
-<style>
-  body { font-family: system-ui; margin: 8px; }
-  .gallery {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
-    gap: 10px;
-  }
-  .gallery div { aspect-ratio: 4/3; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 700; }
-  .gallery div:nth-child(1) { grid-column: span 2; grid-row: span 2; }  /* featured */
-</style>
-<div class="gallery">
-  <div style="background:#7c5cff">1</div><div style="background:#e0457b">2</div><div style="background:#14a38b">3</div>
-  <div style="background:#e8a317">4</div><div style="background:#3b82f6">5</div><div style="background:#8b5cf6">6</div>
-  <div style="background:#ef4444">7</div>
-</div>
+<h2>Step 2: the <code>fr</code> unit</h2>
+<p>Fixed pixel columns don't adapt to the screen. Grid has its own unit, <code>fr</code> ("fraction"), meaning "a share of the free space":</p>
+<textarea class="code" data-lang="css" data-run data-height="200px" data-html='<div class="grid"><div>1fr</div><div>2fr</div><div>1fr</div><div>1fr</div><div>2fr</div><div>1fr</div></div>'>
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;    /* the middle column is twice as wide */
+  gap: 10px;
+}
+
+.grid div { background-color: teal; color: white; padding: 20px; text-align: center; }
 </textarea>
-<p><code>auto-fill</code> keeps empty tracks; <code>auto-fit</code> collapses them so items stretch to fill the row. The <code>min(140px, 100%)</code> keeps it from overflowing very narrow screens.</p>
+<p><code>1fr 1fr 1fr</code> makes three equal columns that fill the width. You can mix units: <code>200px 1fr</code> is a fixed sidebar with a flexible main column.</p>
 
-<h2>Named areas</h2>
-<textarea class="code" data-lang="html" data-run>
-<style>
-  body { margin: 0; font-family: system-ui; }
-  .layout {
-    display: grid; min-height: 100vh; gap: 8px; padding: 8px;
-    grid-template-columns: 160px 1fr;
-    grid-template-areas:
-      "header header"
-      "nav    main"
-      "footer footer";
-    grid-template-rows: auto 1fr auto;
-  }
-  .layout > * { padding: 1rem; border-radius: 8px; }
-  header { grid-area: header; background: #ddd6ff; }
-  nav    { grid-area: nav;    background: #ffe1ea; }
-  main   { grid-area: main;   background: #d8f3ee; }
-  footer { grid-area: footer; background: #ffeec2; }
-  @media (max-width: 420px) {
-    .layout { grid-template-columns: 1fr;
-      grid-template-areas: "header" "nav" "main" "footer"; }
-  }
-</style>
-<div class="layout"><header>Header</header><nav>Nav</nav><main>Main</main><footer>Footer</footer></div>
-</textarea>
-
-<h2>Alignment</h2>
-<ul>
-<li>Items inside cells: <code>justify-items</code>, <code>align-items</code>, shorthand <code>place-items: center</code>.</li>
-<li>The whole track set inside the container: <code>justify-content</code>, <code>align-content</code>.</li>
-<li>One item: <code>justify-self</code>, <code>align-self</code>, <code>place-self</code>.</li>
-<li>Implicit tracks: <code>grid-auto-rows: minmax(100px, auto)</code>; <code>grid-auto-flow: dense</code> fills gaps (mind reading order).</li>
-</ul>
-
-<h2>Subgrid and overlap</h2>
+<h3>Shorthand: <code>repeat()</code></h3>
 <textarea class="code" data-lang="css">
-/* Align title/body/footer across sibling cards */
-.cards { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: auto; gap: 1rem; }
-.card  { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
-
-/* Layer a caption over an image without position: absolute */
-.hero { display: grid; }
-.hero > * { grid-area: 1 / 1; }
-.hero figcaption { align-self: end; padding: 1rem; background: linear-gradient(transparent, #000a); color: #fff; }
+grid-template-columns: repeat(4, 1fr);      /* same as 1fr 1fr 1fr 1fr */
+grid-template-columns: repeat(3, 200px);    /* same as 200px 200px 200px */
 </textarea>
 
-<div class="callout"><span class="label">Flex or grid?</span>Content-driven and one axis (navbars, button groups) → <strong>flex</strong>. Layout-driven and two axes (pages, galleries, dashboards) → <strong>grid</strong>.</div>
+<h2>Step 3: the responsive grid trick</h2>
+<p>Here's the magic one. This single line makes a grid that fits as many columns as it can, each at least 150px wide, and stretches them to fill the row. Drag the bottom-right corner of the result to make it narrower and wider, and watch the columns change:</p>
+<textarea class="code" data-lang="css" data-run data-height="300px" data-html='<div class="gallery"><img src="https://picsum.photos/id/10/300/200" alt="Forest"><img src="https://picsum.photos/id/11/300/200" alt="Fields"><img src="https://picsum.photos/id/12/300/200" alt="Coast"><img src="https://picsum.photos/id/13/300/200" alt="Beach"><img src="https://picsum.photos/id/14/300/200" alt="Sea"><img src="https://picsum.photos/id/15/300/200" alt="River"></div>'>
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
 
-<section class="exercises"><h2>Exercises</h2><ol>
-<li>Build a responsive image gallery with <code>auto-fit/minmax</code> where one featured image spans 2×2.</li>
-<li>Rebuild the holy-grail layout from Lesson 6 with <code>grid-template-areas</code>.</li>
-<li>Build a dashboard: header, sidebar, four stat tiles in a row, a chart spanning two columns, and a list.</li>
-<li>Overlay a caption on an image using the one-cell trick.</li>
-<li>Play <strong>CSS Grid Garden</strong>.</li>
+.gallery img {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  display: block;
+}
+</textarea>
+<p>Reading it piece by piece:</p>
+<ul>
+<li><code>minmax(150px, 1fr)</code>: each column is at least 150px, and at most one share of the space.</li>
+<li><code>repeat(auto-fit, ...)</code>: make as many of those columns as will fit.</li>
+</ul>
+<p>So on a phone you get one or two columns, and on a big screen five or six, without writing a single media query. You'll use this line for galleries, product grids and card layouts constantly. It's worth copying into a notes file.</p>
+
+<h2>Step 4: rows</h2>
+<p><code>grid-template-rows</code> sets row heights the same way. Usually you leave rows to size themselves to their content, but it's useful for page layouts:</p>
+<textarea class="code" data-lang="css">
+grid-template-rows: auto 1fr auto;   /* header (its own height), main (fills the rest), footer */
+</textarea>
+
+<h2>Step 5: spanning columns and rows</h2>
+<p>An item can stretch across several columns or rows with <code>span</code>:</p>
+<textarea class="code" data-lang="css" data-run data-height="290px" data-html='<div class="grid"><div class="featured">Featured</div><div>2</div><div>3</div><div>4</div><div>5</div><div class="wide">Wide</div><div>7</div></div>'>
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.grid div { background-color: teal; color: white; padding: 20px; text-align: center; }
+
+.grid .featured {
+  grid-column: span 2;     /* two columns wide */
+  grid-row: span 2;        /* two rows tall */
+  background-color: darkorange;
+}
+.grid .wide { grid-column: span 3; }
+</textarea>
+<p>Why <code>.grid .featured</code> and not just <code>.featured</code>? Remember the cascade: <code>.grid div</code> (0-1-1) is more specific than <code>.featured</code> (0-1-0), so its teal background would win. <code>.grid .featured</code> (0-2-0) beats it. Try removing <code>.grid</code> and see.</p>
+
+<h3>Placing items on numbered lines</h3>
+<p>Grid numbers the lines between columns, starting at 1 on the left. You can place an item between two lines:</p>
+<textarea class="code" data-lang="css">
+.banner {
+  grid-column: 1 / -1;     /* from the first line to the last: the full width */
+}
+.sidebar {
+  grid-column: 3 / 5;      /* from line 3 to line 5: the third and fourth columns */
+}
+</textarea>
+<p><code>1 / -1</code> (full width) is the one you'll use most: negative numbers count from the end.</p>
+
+<h2>Step 6: page layouts with named areas</h2>
+<p>This is Grid at its most readable. You name each area of the page, then draw the layout as a little text picture:</p>
+<textarea class="code" data-lang="css" data-run data-height="320px" data-html='<div class="page"><header>Header</header><nav>Sidebar</nav><main>Main content</main><footer>Footer</footer></div>'>
+.page {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "header  header"
+    "sidebar main"
+    "footer  footer";
+  gap: 8px;
+  min-height: 300px;
+}
+
+header { grid-area: header;  background-color: #ddd6fe; }
+nav    { grid-area: sidebar; background-color: #fecdd3; }
+main   { grid-area: main;    background-color: #a7f3d0; }
+footer { grid-area: footer;  background-color: #fde68a; }
+
+.page > * { padding: 1rem; border-radius: 8px; }
+</textarea>
+<ul>
+<li>Each quoted string is one row; each word is one column. Repeating a name makes that area span those cells.</li>
+<li>Each element joins its area with <code>grid-area</code>.</li>
+<li>A dot (<code>.</code>) leaves a cell empty.</li>
+</ul>
+<div class="try"><span class="label">Try it</span>Move the sidebar to the right: swap the column sizes to <code>1fr 180px</code> and the middle row to <code>"main sidebar"</code>. Then make the header only span the main column. Notice you don't touch the HTML at all.</div>
+<p>In the responsive design lesson, you'll rearrange this into a single column on phones, just by redrawing the areas.</p>
+
+<h2>Lining things up in a grid</h2>
+<p>Grid has the same alignment properties as Flexbox, plus one handy shorthand:</p>
+<textarea class="code" data-lang="css" data-run data-height="220px" data-html='<div class="box"><p>Centred with two lines of CSS</p></div>'>
+.box {
+  display: grid;
+  place-items: center;     /* centre the content both ways */
+  height: 200px;
+  background-color: #e0f2fe;
+}
+</textarea>
+<p><code>place-items: center</code> is the shortest way to centre anything in CSS.</p>
+
+<h2>Grid or Flexbox?</h2>
+<table>
+<tr><th>Use Flexbox when...</th><th>Use Grid when...</th></tr>
+<tr><td>Items flow in one line (which may wrap): a nav bar, a row of buttons, tags, an icon beside text.</td><td>You need rows and columns that line up with each other: galleries, card grids, forms with aligned labels.</td></tr>
+<tr><td>The content decides the sizes ("as wide as it needs").</td><td>The layout decides the sizes ("three equal columns").</td></tr>
+<tr><td>Small components.</td><td>Whole-page layouts.</td></tr>
+</table>
+<p>You'll use both on the same page all the time: a Grid for the page, Flexbox inside the header, Grid for the cards, Flexbox inside each card.</p>
+<div class="callout tip"><span class="label">See the grid</span>In DevTools, a <code>grid</code> badge appears next to grid containers in the Elements panel. Click it to draw the grid lines, line numbers and area names on the page. And for practice, try <strong>Grid Garden</strong> (<code>cssgridgarden.com</code>), from the makers of Flexbox Froggy.</div>
+
+<div class="callout mistake"><span class="label">Common mistakes</span><ul>
+<li><strong>Forgetting <code>display: grid</code></strong> on the parent.</li>
+<li><strong>Area names that don't make a rectangle</strong> in <code>grid-template-areas</code>: an area must be a rectangle, or the whole layout is ignored.</li>
+<li><strong>Images overflowing their cells</strong>: give them <code>width: 100%</code> (or <code>max-width: 100%</code>).</li>
+<li><strong>Fixed pixel columns</strong> that break on phones: use <code>fr</code> and <code>minmax()</code>.</li>
+</ul></div>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li><code>display: grid</code> + <code>grid-template-columns</code> on the parent; items fill the cells in order.</li>
+<li><code>fr</code> = a share of the free space; <code>repeat(3, 1fr)</code> = three equal columns.</li>
+<li><code>repeat(auto-fit, minmax(150px, 1fr))</code>: a responsive grid without media queries.</li>
+<li><code>grid-column: span 2</code>, <code>grid-row: span 2</code>, <code>grid-column: 1 / -1</code>.</li>
+<li><code>grid-template-areas</code> + <code>grid-area</code> for readable page layouts.</li>
+<li><code>place-items: center</code> centres; Grid for two dimensions, Flexbox for one.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2>
+<textarea class="code" data-lang="css" data-run data-height="320px" data-html='<div class="products"><div class="product">Mug</div><div class="product">T-shirt</div><div class="product sale">Poster (sale)</div><div class="product">Tote bag</div><div class="product">Stickers</div><div class="product">Notebook</div><div class="product">Badge</div></div>'>
+/* Practice space */
+
+</textarea>
+<ol>
+<li>Make the products a responsive grid: columns at least 140px wide, as many as fit, with a gap.</li>
+<li>Make the <code>.sale</code> product span two columns, with a different background.</li>
+<li>Centre each product's text both ways, and give each a fixed height of 100px.
+<details><summary>Show an answer</summary><textarea class="code" data-lang="css" data-run data-height="320px" data-html='<div class="products"><div class="product">Mug</div><div class="product">T-shirt</div><div class="product sale">Poster (sale)</div><div class="product">Tote bag</div><div class="product">Stickers</div><div class="product">Notebook</div><div class="product">Badge</div></div>'>
+.products { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.product { display: grid; place-items: center; height: 100px; background-color: #e5e7eb; border-radius: 8px; }
+.products .sale { grid-column: span 2; background-color: #fecaca; }
+</textarea></details></li>
+<li>Draw (on paper) the layout of a website you use often, then build it with <code>grid-template-areas</code>.</li>
+<li>Play Grid Garden.</li>
 </ol></section>
 
-<section class="checkpoint"><h2>Checkpoint</h2>
-<details><summary>fr vs %?</summary>% is a share of the container's full size and ignores gaps. fr divides the space left <em>after</em> gaps and fixed tracks.</details>
-<details><summary>auto-fit vs auto-fill?</summary>Both create as many tracks as fit. auto-fill keeps empty ones; auto-fit collapses them so existing items grow.</details>
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>What does <code>grid-template-columns: 200px 1fr 1fr</code> create?</summary>Three columns: the first 200px wide, and two equal columns sharing the rest of the width.</details>
+<details><summary>What does <code>repeat(auto-fit, minmax(200px, 1fr))</code> do?</summary>Creates as many columns as fit, each at least 200px wide, stretched to fill the row. The number of columns adapts to the screen width.</details>
+<details><summary>How do you make an item stretch across the full width of a grid?</summary><code>grid-column: 1 / -1;</code></details>
+<details><summary>Would you use Grid or Flexbox for a row of navigation links?</summary>Flexbox: it's a single row of items sized by their content.</details>
 </section>
 </article></main>
 <script src="assets/lessons.js"></script>

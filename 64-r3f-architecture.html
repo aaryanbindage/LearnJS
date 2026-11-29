@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lesson 64 — React Three Fiber Architecture</title>
+<title>React Three Fiber Architecture</title>
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body data-slug="64-r3f-architecture">
 <main><article>
-<h1>Lesson 64 — React Three Fiber architecture</h1>
+<h1>React Three Fiber architecture</h1>
 <p class="lede">React Three Fiber (R3F) is a React renderer for Three.js: JSX elements map to Three objects, and React's state and component model manage the scene. Used well, it scales to large apps. Used carelessly, it re-renders at 60 fps and tanks performance. This lesson is about the right structure. The snippets need a Vite or Next.js project with <code>three</code>, <code>@react-three/fiber</code> and <code>@react-three/drei</code>.</p>
 
 <h2>How R3F maps to Three.js</h2>
@@ -117,7 +117,7 @@ function Loader() { const { progress } = useProgress(); return <Html center>{pro
 <tr><td>Physics</td><td><code>@react-three/rapier</code> (Rapier WASM), <code>@react-three/cannon</code></td></tr>
 <tr><td>Animation</td><td><code>useAnimations</code> (glTF clips), <code>@react-spring/three</code>, <code>maath</code> damping helpers</td></tr>
 <tr><td>Debug</td><td><code>Stats</code>, <code>r3f-perf</code>, <code>leva</code> (tweak panels), React DevTools + <code>three-devtools</code></td></tr>
-<tr><td>XR</td><td><code>@react-three/xr</code> (Lesson 70)</td></tr>
+<tr><td>XR</td><td><code>@react-three/xr</code> (“<a href="70-webxr-audio.html">WebXR, spatial audio &amp; 3D UX</a>”)</td></tr>
 </table>
 
 <h2>Render loop control and performance</h2>
@@ -152,7 +152,7 @@ src/
 </textarea>
 
 <section class="exercises"><h2>Exercises</h2><ol>
-<li>Rebuild the Lesson 36 scene in R3F: lights, shadows, orbit controls, a clickable object that changes color via a store.</li>
+<li>Rebuild the “<a href="36-three-shaders.html">Shaders (GLSL)</a>” scene in R3F: lights, shadows, orbit controls, a clickable object that changes color via a store.</li>
 <li>Take a version that uses <code>setState</code> in <code>useFrame</code>, profile it with the React Profiler, then refactor to refs and show the render count drop.</li>
 <li>Render 5,000 animated cubes with <code>&lt;Instances&gt;</code> and update them in <code>useFrame</code>; display draw calls with <code>r3f-perf</code>.</li>
 <li>Load a glTF with <code>gltfjsx --transform</code>, make individual parts clickable and recolor materials through leva.</li>

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lesson 24 — State & Events</title>
+<title>State & Events</title>
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body data-slug="24-react-state">
 <main><article>
-<h1>Lesson 24 — State &amp; events</h1>
+<h1>State &amp; events</h1>
 <p class="lede">State is data that changes over time and that the UI depends on. It's the heart of React.</p>
 
 <h2><code>useState</code></h2>
@@ -53,7 +53,7 @@ function App() {
 <div class="callout"><span class="label">Rule</span>When the next state depends on the previous, use the <strong>updater form</strong>: <code>setX(prev =&gt; …)</code>.</div>
 
 <h2>Objects and arrays: never mutate</h2>
-<p>React compares state by reference. Mutating in place means React sees "the same object" and may skip updating. Always create new objects/arrays (spread, <code>map</code>, <code>filter</code>), exactly as in Lesson 13.</p>
+<p>React compares state by reference. Mutating in place means React sees "the same object" and may skip updating. Always create new objects/arrays (spread, <code>map</code>, <code>filter</code>), exactly as in “<a href="js-array-methods.html">Array methods: map, filter, find &amp; reduce</a>”.</p>
 <textarea class="code" data-lang="jsx" data-run>
 function App() {
   const [form, setForm] = useState({ name: "Ada", city: "London", tags: ["js"] });

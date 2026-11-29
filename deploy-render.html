@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deploying with Render</title>
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body data-slug="deploy-render">
+<main><article>
+<h1>Deploying full-stack apps with Render</h1>
+<p class="lede">A front end can live on any static host. But an API, a Next.js server or a database has to run somewhere, all day, on a real server. Render is a <em>platform-as-a-service</em>: you connect your GitHub repository, and it builds your code, runs it, gives it an HTTPS address, and redeploys every time you push. In this lesson you'll put a TypeScript API, its Postgres database and its front end online.</p>
+
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Understand the kinds of hosting: static hosts, platforms-as-a-service, and cloud providers.</li>
+<li>Get a Node.js app ready for production (port, scripts, health check, environment variables).</li>
+<li>Deploy a static site, a web service and a Postgres database on Render.</li>
+<li>Describe your whole setup in a <code>render.yaml</code> Blueprint.</li>
+<li>Read logs, roll back a bad deploy, and know the free tier's limits.</li>
+</ul><p class="time">About 60 minutes. You'll need a GitHub account and a project to deploy (the API from the Node.js lesson is ideal).</p></section>
+
+<h2>Three kinds of hosting</h2>
+<table>
+<tr><th>Kind</th><th>You give it</th><th>It handles</th><th>Examples</th></tr>
+<tr><td><strong>Static hosting</strong></td><td>A folder of files (<code>dist/</code>)</td><td>Serving them fast, worldwide</td><td>GitHub Pages, Netlify, Cloudflare Pages, Render static sites</td></tr>
+<tr><td><strong>Platform-as-a-service</strong> (PaaS)</td><td>Your code (or a Docker image)</td><td>Building, running, restarting, HTTPS, scaling, deploys</td><td>Render, Railway, Fly.io, Heroku, Vercel</td></tr>
+<tr><td><strong>Cloud providers</strong></td><td>Exact instructions for every piece</td><td>Raw building blocks; you assemble them</td><td>AWS, Google Cloud, Azure (Part 13)</td></tr>
+</table>
+<div class="callout analogy"><span class="label">Analogy</span>Static hosting is a noticeboard: pin up your pages and people read them. A PaaS is a serviced office: you bring your work, and power, internet, cleaning and security are handled. A cloud provider is a builder's yard: you can build anything, but you're the one building it.</div>
+<p>A PaaS is the right choice for most beginners' and small teams' projects. You can always move to AWS or Google Cloud later; if your app runs on Render, it'll run there too.</p>
+
+<h2>Get your app ready</h2>
+<p>A few things work on your computer by accident, and break on a server. Check these first.</p>
+
+<h3>1. Listen on the port you're given</h3>
+<p>Your laptop lets you pick any port. A hosting platform tells your app which port to use, in the <code>PORT</code> environment variable, and expects it to accept connections from outside the machine:</p>
+<textarea class="code" data-lang="ts" data-file="src/server.ts">
+import Fastify from "fastify";
+import cors from "@fastify/cors";
+
+const app = Fastify({ logger: true });                // logs go to the platform's log viewer
+
+await app.register(cors, { origin: process.env.FRONTEND_URL ?? "http://localhost:5173" });
+
+app.get("/health", async () => ({ ok: true }));      // the platform checks this to know you're alive
+
+app.get("/api/notes", async () => {
+  // ... read from the database ...
+  return [];
+});
+
+const port = Number(process.env.PORT ?? 3000);
+await app.listen({ port, host: "0.0.0.0" });          // 0.0.0.0 = accept connections from outside
+</textarea>
+<div class="callout mistake"><span class="label">The most common deploy failure</span>Listening on <code>localhost</code> (<code>127.0.0.1</code>) only accepts connections from the same machine, so the platform can't reach your app. The deploy times out with "no open ports detected". Use <code>host: "0.0.0.0"</code>.</div>
+
+<h3>2. Build and start scripts</h3>
+<p>Render runs two commands: a build command once per deploy, and a start command to run your app. Make them npm scripts, and pin the Node version:</p>
+<textarea class="code" data-lang="js" data-file="package.json (excerpt)">
+{
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js"
+  },
+  "engines": { "node": "22.x" }
+}
+</textarea>
+<p>Compile TypeScript in the build step, and run plain JavaScript in production. It starts faster and uses less memory than compiling on the fly.</p>
+
+<h3>3. Configuration in environment variables</h3>
+<p>Anything that differs between your laptop and production (database address, secrets, the front end's URL) comes from <code>process.env</code>, never hard-coded. Fail early and clearly if something's missing:</p>
+<textarea class="code" data-lang="ts" data-file="src/env.ts">
+import { z } from "zod";
+
+const Env = z.object({
+  DATABASE_URL: z.string().url(),
+  FRONTEND_URL: z.string().url().default("http://localhost:5173"),
+  NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+});
+
+export const env = Env.parse(process.env);   // crashes at start-up with a clear list of what's wrong
+</textarea>
+
+<h2>Deploy 1: a static site</h2>
+<p>Push your Vite project (React, Vue or plain TypeScript) to GitHub. Then in the Render dashboard (<code>render.com</code>, sign in with GitHub):</p>
+<ol class="steps">
+<li><strong>New → Static Site</strong>, and choose your repository.</li>
+<li>Build command: <code>npm ci &amp;&amp; npm run build</code>. Publish directory: <code>dist</code>.</li>
+<li>Add environment variables your build needs, like <code>VITE_API_URL</code> (remember: these end up public).</li>
+<li>If your app has client-side routes, add a <strong>rewrite</strong> rule: source <code>/*</code>, destination <code>/index.html</code>.</li>
+<li>Create. A few minutes later it's live at <code>https://your-site.onrender.com</code>, with HTTPS.</li>
+</ol>
+<p>From now on, every push to your main branch rebuilds and redeploys the site automatically.</p>
+
+<h2>Deploy 2: a database</h2>
+<ol class="steps">
+<li><strong>New → Postgres</strong>. Give it a name, pick the same region you'll use for your API, and choose a plan.</li>
+<li>When it's ready, its page shows two connection strings. The <strong>internal</strong> URL is for services on Render in the same region: faster, and never leaves Render's network. The <strong>external</strong> URL is for connecting from your laptop (for example, with a database tool, or to run migrations).</li>
+</ol>
+<p>(If you're using Supabase, MongoDB Atlas or Firebase from the previous lessons, you don't need this step: just give your API their connection string.)</p>
+
+<h2>Deploy 3: the API (a web service)</h2>
+<ol class="steps">
+<li><strong>New → Web Service</strong>, and choose your API's repository.</li>
+<li>Runtime: Node. Build command: <code>npm ci &amp;&amp; npm run build</code>. Start command: <code>npm start</code>.</li>
+<li>Environment variables: <code>DATABASE_URL</code> (the internal URL), <code>FRONTEND_URL</code> (your static site's address, for CORS), and any secrets.</li>
+<li>Under Advanced, set the <strong>health check path</strong> to <code>/health</code>.</li>
+<li>Create, and watch the logs as it builds and starts.</li>
+</ol>
+<p>Update your static site's <code>VITE_API_URL</code> to the API's address, redeploy it, and your full-stack app is live.</p>
+<div class="callout tip"><span class="label">Zero-downtime deploys</span>With a health check, Render starts the new version, waits until <code>/health</code> answers, and only then switches traffic over and stops the old version. If the new version never becomes healthy, the old one keeps running. Make <code>/health</code> fast and simple.</div>
+
+<h3>Database migrations</h3>
+<p>When a new version of your code needs a new table or column, the database must be changed (<dfn>migrated</dfn>) before the new code runs. With an ORM like Prisma or Drizzle (from the full-stack data lesson), run its migrate command as part of deploying: in Render's <strong>pre-deploy command</strong> where your plan has it, or at the start of the build command. Never change a production database by hand.</p>
+
+<h2>Next.js on Render</h2>
+<p>A Next.js app is a web service too: build command <code>npm ci &amp;&amp; npm run build</code>, start command <code>npm start</code>. (<code>next start</code> reads <code>PORT</code> by itself.) Add your environment variables, including <code>NEXT_PUBLIC_</code> ones, before the first build, because those are baked in at build time.</p>
+
+<h2>Infrastructure as code: <code>render.yaml</code></h2>
+<p>Clicking through the dashboard is fine the first time. But it's better to describe your whole setup in a file, committed with your code, so it's documented, reviewable, and can be recreated in minutes. Render calls this a <dfn>Blueprint</dfn>:</p>
+<textarea class="code" data-lang="bash" data-file="render.yaml">
+services:
+  - type: web
+    name: notes-api
+    runtime: node
+    region: frankfurt
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: notes-db
+          property: connectionString
+      - key: FRONTEND_URL
+        value: https://notes-site.onrender.com
+      - key: SESSION_SECRET
+        generateValue: true          # Render creates a random secret
+
+  - type: web
+    name: notes-site
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://notes-api.onrender.com
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+databases:
+  - name: notes-db
+    region: frankfurt
+    plan: free
+</textarea>
+<p>In the dashboard, choose <strong>New → Blueprint</strong> and pick the repository. Render creates everything in the file, and keeps it in sync when you change it. (If your API and site are in one repository, add <code>rootDir: api</code> or <code>rootDir: web</code> to each service.) Field names change occasionally, so check Render's Blueprint reference if one is rejected.</p>
+
+<h2>Running it day to day</h2>
+<ul>
+<li><strong>Logs</strong>: every service has a live log view. This is where your <code>console.log</code> and Fastify's request logs go. Read them first when something's wrong.</li>
+<li><strong>Rollbacks</strong>: the Events page lists every deploy; you can roll back to an earlier one with one click while you fix the problem.</li>
+<li><strong>Preview environments</strong>: on some plans, Render can create a temporary copy of your app for each pull request, so you can try changes before merging.</li>
+<li><strong>Custom domains</strong>: add your own domain in the service's settings, point a DNS record at Render, and it handles the HTTPS certificate.</li>
+<li><strong>Other service types</strong>: <em>Background Workers</em> (for queues), <em>Cron Jobs</em> (scheduled tasks, like a nightly email), and <em>Key Value</em> (a Redis-compatible store, for caching and sessions).</li>
+</ul>
+
+<h2>The free tier: know its limits</h2>
+<ul>
+<li><strong>Free web services go to sleep</strong> after a period without traffic. The next visitor waits while it wakes up, which can take up to a minute. Fine for a portfolio or practice; for anything real, use a paid instance.</li>
+<li><strong>Free databases are temporary</strong>: they expire after a limited time, and have no backups. Never keep important data in one.</li>
+<li>Limits and prices change, so check Render's pricing page before you rely on them.</li>
+</ul>
+
+<h2>Other platforms like Render</h2>
+<table>
+<tr><th>Platform</th><th>Notable for</th></tr>
+<tr><td><strong>Vercel</strong>, <strong>Netlify</strong></td><td>Front ends and Next.js; serverless functions rather than always-on servers</td></tr>
+<tr><td><strong>Railway</strong></td><td>Very quick setup, usage-based pricing, databases included</td></tr>
+<tr><td><strong>Fly.io</strong></td><td>Runs your Docker image in many regions, close to users</td></tr>
+<tr><td><strong>Heroku</strong></td><td>The original PaaS; the same ideas, more expensive</td></tr>
+</table>
+<p>The skills transfer: build command, start command, <code>PORT</code>, environment variables, health checks and logs work the same way almost everywhere.</p>
+
+<div class="callout mistake"><span class="label">Common mistakes</span><ul>
+<li><strong>Listening on <code>localhost</code></strong> or a hard-coded port.</li>
+<li><strong>TypeScript tools in <code>devDependencies</code> but no build step</strong>: the start command fails because <code>dist/</code> doesn't exist.</li>
+<li><strong>Using the external database URL</strong> from a Render service: slower, and it goes over the internet.</li>
+<li><strong>CORS errors</strong> after deploying: the API must allow your real front-end address.</li>
+<li><strong>Committing <code>.env</code></strong>: set secrets in the dashboard (or <code>generateValue</code>) instead.</li>
+</ul></div>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li>Static hosts serve files; a PaaS like Render builds and runs your code; cloud providers give you raw building blocks.</li>
+<li>Production-ready: listen on <code>process.env.PORT</code> and <code>0.0.0.0</code>, <code>build</code>/<code>start</code> scripts, a <code>/health</code> route, validated environment variables.</li>
+<li>Render: Static Sites, Web Services, Postgres (use the internal URL), Workers, Cron Jobs, Key Value.</li>
+<li><code>render.yaml</code> Blueprints describe everything as code.</li>
+<li>Free services sleep and free databases expire: fine for learning, not for real users.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2><ol>
+<li>Make your API production-ready: <code>PORT</code>, <code>0.0.0.0</code>, a health check, <code>env.ts</code> validation and build/start scripts. Run <code>npm run build &amp;&amp; npm start</code> locally to check.</li>
+<li>Deploy the API and a Render Postgres database (or Supabase), then the front end as a static site, and get them talking (check CORS).</li>
+<li>Rewrite your setup as a <code>render.yaml</code> Blueprint and recreate it from the file.</li>
+<li>Deploy a deliberately broken version (make <code>/health</code> return a 500) and see what Render does. Then roll back.</li>
+<li>Deploy your Next.js app from the Next.js lessons as a web service.</li>
+</ol></section>
+
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>Why must the server listen on <code>0.0.0.0</code> instead of <code>localhost</code>?</summary><code>localhost</code> only accepts connections from the same machine. The platform's router is outside your app's container, so it couldn't reach it.</details>
+<details><summary>What does a health check give you during a deploy?</summary>The platform only switches traffic to the new version once it reports healthy, so a broken release never replaces the working one.</details>
+<details><summary>Why describe your infrastructure in <code>render.yaml</code>?</summary>It's versioned with your code, reviewable in pull requests, documents the setup, and can recreate it exactly.</details>
+</section>
+</article></main>
+<script src="assets/lessons.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

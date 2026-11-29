@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lesson 67 — WebGPU, TSL & Compute</title>
+<title>WebGPU, TSL & Compute</title>
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body data-slug="67-webgpu-tsl">
 <main><article>
-<h1>Lesson 67 — WebGPU, TSL &amp; compute</h1>
+<h1>WebGPU, TSL &amp; compute</h1>
 <p class="lede">WebGPU is the successor to WebGL: lower overhead, modern GPU features and, crucially, <strong>compute shaders</strong>, which let the GPU run general-purpose parallel work (simulating a million particles, cloth, fluids, culling). Three.js supports it through <code>WebGPURenderer</code> and a JavaScript shader language called <strong>TSL</strong>.</p>
 
 <div class="callout warn"><span class="label">Moving target</span>The Three.js WebGPU renderer and TSL are evolving, and import paths, node names and defaults have changed between releases. Pin your Three.js version, read the official <code>webgpu_*</code> examples for that version, and treat the code below as the shape of the API rather than copy-paste truth.</div>
@@ -134,7 +134,7 @@ const module = device.createShaderModule({ code: /* wgsl */`
 
 <section class="exercises"><h2>Exercises</h2><ol>
 <li>Run the official Three.js <code>webgpu_compute_particles</code> and <code>webgpu_tsl_*</code> examples locally for your pinned version; read the source and annotate the API differences from this lesson.</li>
-<li>Port the Lesson 66 displaced-fresnel material to a <code>MeshStandardNodeMaterial</code> with TSL nodes.</li>
+<li>Port the “<a href="66-shaders-advanced.html">Advanced shaders: SDFs, raymarching, GPGPU</a>” displaced-fresnel material to a <code>MeshStandardNodeMaterial</code> with TSL nodes.</li>
 <li>Build a GPU particle fountain (compute): emit, apply gravity and floor bounce, recycle dead particles. Show the FPS at 100k, 1M and 5M.</li>
 <li>Do the "double values in a storage buffer" compute example in raw WebGPU following webgpufundamentals.org, then read the results back and verify.</li>
 <li>Add feature detection so your app uses <code>WebGPURenderer</code> when available and otherwise a simpler WebGL scene; test by disabling WebGPU in browser flags.</li>

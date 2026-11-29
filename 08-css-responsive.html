@@ -3,102 +3,251 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lesson 8 — Positioning, Responsive Design & Variables</title>
+<title>Responsive design &amp; CSS variables</title>
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body data-slug="08-css-responsive">
 <main><article>
-<h1>Lesson 8 — Positioning, responsive design &amp; variables</h1>
-<p class="lede">Place elements precisely, make layouts adapt to any screen, and use custom properties to build themeable systems.</p>
+<h1>Responsive design &amp; CSS variables</h1>
+<p class="lede">People will visit your site on phones, tablets, laptops and huge monitors. <em>Responsive design</em> means one site that adapts to all of them. In this lesson you'll learn the mobile-first approach, media queries, and fluid sizes, then use <em>CSS variables</em> to keep your colours and spacing in one place and add a dark mode.</p>
 
-<h2>Positioning</h2>
-<table>
-<tr><th>Value</th><th>Behavior</th></tr>
-<tr><td><code>static</code></td><td>Default, normal flow</td></tr>
-<tr><td><code>relative</code></td><td>Normal flow, offset from its own spot; becomes an anchor for absolute children</td></tr>
-<tr><td><code>absolute</code></td><td>Removed from flow; positioned against the nearest positioned ancestor</td></tr>
-<tr><td><code>fixed</code></td><td>Positioned against the viewport</td></tr>
-<tr><td><code>sticky</code></td><td>Normal flow until a scroll threshold, then sticks</td></tr>
-</table>
-<textarea class="code" data-lang="html" data-run>
-<style>
-  body { font-family: system-ui; margin: 0; }
-  .photo { position: relative; width: 260px; height: 160px; background: #7c5cff; border-radius: 12px; margin: 16px; }
-  .badge { position: absolute; top: -10px; right: -10px; background: crimson; color: #fff; padding: 4px 10px; border-radius: 99px; font-size: 13px; }
-  .bar { position: sticky; top: 0; background: gold; padding: 8px 16px; font-weight: 700; }
-  .filler { height: 600px; padding: 16px; }
-</style>
-<div class="bar">I'm sticky: scroll the preview</div>
-<div class="photo"><span class="badge">NEW</span></div>
-<div class="filler">Scroll me…</div>
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Understand what makes a site responsive.</li>
+<li>Write media queries, mobile-first.</li>
+<li>Test your pages at phone sizes in DevTools.</li>
+<li>Make sizes fluid with <code>clamp()</code>.</li>
+<li>Create and use CSS variables (custom properties).</li>
+<li>Add a dark mode that follows the user's settings.</li>
+</ul><p class="time">About 50 minutes. Requires: Grid and Positioning.</p></section>
+
+<h2>The three ingredients</h2>
+<p>You already have two of them:</p>
+<ol class="steps">
+<li><strong>The viewport tag</strong>, in every page's <code>&lt;head&gt;</code>: <code>&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;</code>. Without it, phones pretend to be a desktop screen and shrink the whole page down to tiny text.</li>
+<li><strong>Flexible layouts and images</strong>: <code>max-width</code> instead of <code>width</code>, <code>fr</code> and <code>%</code>, wrapping flex rows, <code>auto-fit</code> grids, and <code>img { max-width: 100%; height: auto; }</code>. These adapt on their own.</li>
+<li><strong>Media queries</strong>, for the changes that can't happen on their own, like switching from one column to two. That's new.</li>
+</ol>
+
+<h2>Testing at different sizes</h2>
+<p>Before writing any, learn to test. In Chrome or Edge DevTools, click the <strong>device toolbar</strong> icon (a phone and tablet, top left of DevTools) or press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd> (<kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd> on a Mac). You can pick a phone from the list or drag the page's edge to any width. Firefox has the same thing as <em>Responsive Design Mode</em>.</p>
+<p>In the editors below, drag the bottom-right corner of the result to make it narrower or wider; its header shows the current width. Drag slowly, and watch for the moment the layout changes.</p>
+
+<h2>Media queries</h2>
+<p>A <dfn>media query</dfn> wraps CSS rules that only apply when a condition is true, usually the width of the screen:</p>
+<textarea class="code" data-lang="css" data-run data-height="140px" data-html='<p class="msg">Resize the result: my colour depends on the width.</p>'>
+.msg {
+  padding: 16px;
+  background-color: lightcoral;        /* narrow screens */
+}
+
+@media (min-width: 600px) {
+  .msg {
+    background-color: lightgreen;      /* 600px wide or more */
+  }
+}
 </textarea>
+<p>Read <code>@media (min-width: 600px)</code> as "if the screen is at least 600px wide". Inside the braces are ordinary rules. Because they come later in the file, with the same specificity, they win when the condition is true (the cascade at work again).</p>
+
+<h3>Mobile first</h3>
+<p>Notice the order: the normal rules are for <strong>small screens</strong>, and the media query <em>adds</em> changes for bigger ones, using <code>min-width</code>. This is called <dfn>mobile first</dfn>, and it's the recommended way:</p>
 <ul>
-<li><code>z-index</code> only works on positioned elements (and flex/grid items). It operates inside <em>stacking contexts</em> (created by <code>position + z-index</code>, <code>opacity &lt; 1</code>, <code>transform</code>, etc.).</li>
-<li><code>inset: 0</code> is shorthand for top/right/bottom/left 0.</li>
+<li>Small-screen layouts are simpler (usually a single column), so you start simple and add complexity.</li>
+<li>Phones, often on slow connections, get the leanest CSS.</li>
+<li>It makes you think about what really matters on the page.</li>
 </ul>
 
-<h2>Responsive design</h2>
-<p>Three ingredients: a viewport meta tag, flexible layout (flex/grid/%), and media queries where flexibility isn't enough.</p>
-<textarea class="code" data-lang="html">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-</textarea>
-<p><strong>Mobile-first</strong>: write base styles for small screens, then add complexity at larger widths with <code>min-width</code> queries.</p>
-<textarea class="code" data-lang="html" data-run>
-<style>
-  body { font-family: system-ui; margin: 8px; }
-  .layout { display: grid; gap: 10px; }              /* mobile: one column */
-  .layout > div { padding: 1rem; border-radius: 8px; background: #ddd6ff; }
-  @media (min-width: 500px) { .layout { grid-template-columns: 1fr 1fr; } }
-  @media (min-width: 800px) { .layout { grid-template-columns: 2fr 1fr 1fr; } }
-  @media (prefers-color-scheme: dark) { body { background: #111; color: #eee; } }
-  @media (hover: none) { .layout > div { background: #ffe1ea; } }  /* touch devices */
-  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
-</style>
-<div class="layout"><div>One</div><div>Two</div><div>Three</div></div>
-<p>Resize this preview pane by dragging the textarea's corner or your window.</p>
-</textarea>
-<h3>Modern responsive tools</h3>
-<textarea class="code" data-lang="css">
-/* Container queries: respond to the parent's width, not the viewport */
-.card-wrap { container-type: inline-size; }
-@container (min-width: 400px) { .card { display: flex; gap: 1rem; } }
+<h3>A real example: header and cards</h3>
+<p>On phones, the menu stacks under the logo and the cards are a single column. From 640px, the header becomes a row and the cards go side by side:</p>
+<textarea class="code" data-lang="css" data-run data-height="360px" data-html='<header class="site-header"><a class="logo" href="#">Biscuit</a><nav><ul class="menu"><li><a href="#">Menu</a></li><li><a href="#">About</a></li><li><a href="#">Contact</a></li></ul></nav></header><main class="cards"><article class="card">Sourdough</article><article class="card">Buns</article><article class="card">Croissants</article></main>'>
+/* Mobile first: everything stacks */
+.site-header { padding: 1rem; background-color: #1f2937; }
+.site-header a { color: white; text-decoration: none; }
+.logo { font-weight: bold; font-size: 1.25rem; }
+.menu { list-style: none; padding: 0; margin: 0.5rem 0 0; display: flex; gap: 1rem; }
 
-/* Fluid everything */
-h1 { font-size: clamp(2rem, 1rem + 4vw, 4rem); }
-.container { width: min(100% - 2rem, 70rem); margin-inline: auto; }
-</textarea>
-<p>Don't target specific devices. Add a breakpoint where <em>your content</em> starts to look bad (drag the DevTools device toolbar slowly).</p>
+.cards { display: grid; gap: 1rem; padding: 1rem; }
+.card { background-color: #fef3c7; padding: 2rem 1rem; border-radius: 8px; }
 
-<h2>Custom properties (CSS variables)</h2>
-<p>Define with <code>--name</code>, read with <code>var(--name, fallback)</code>. They cascade and inherit, and can change at runtime, which makes theming trivial.</p>
-<textarea class="code" data-lang="html" data-run>
-<style>
-  :root {
-    --bg: #fff; --text: #1d1d1f; --brand: #7c5cff; --radius: 12px; --space: 1rem;
+/* Wider screens */
+@media (min-width: 640px) {
+  .site-header { display: flex; justify-content: space-between; align-items: center; }
+  .menu { margin: 0; }
+  .cards { grid-template-columns: repeat(3, 1fr); }
+}
+</textarea>
+
+<h3>Choosing breakpoints</h3>
+<p>The widths where your layout changes are called <dfn>breakpoints</dfn>. Don't try to target particular phones (there are thousands of sizes). Instead, widen the page slowly and add a breakpoint where your design starts to look stretched or awkward. Most sites only need two or three. Common starting points:</p>
+<table>
+<tr><th>Breakpoint</th><th>Roughly</th></tr>
+<tr><td>none</td><td>Phones (the default, mobile-first styles)</td></tr>
+<tr><td><code>min-width: 640px</code></td><td>Large phones turned sideways, small tablets</td></tr>
+<tr><td><code>min-width: 960px</code></td><td>Tablets in landscape, laptops</td></tr>
+<tr><td><code>min-width: 1280px</code></td><td>Large screens</td></tr>
+</table>
+<p>(You can also write breakpoints in <code>em</code>, like <code>40em</code>, so they follow the user's text size too.)</p>
+
+<h3>Rearranging a grid layout</h3>
+<p>Remember the named grid areas? On phones, draw one column; on wider screens, redraw it. The HTML never changes:</p>
+<textarea class="code" data-lang="css" data-run data-height="330px" data-html='<div class="page"><header>Header</header><nav>Sidebar</nav><main>Main content</main><footer>Footer</footer></div>'>
+.page {
+  display: grid;
+  gap: 8px;
+  grid-template-areas:
+    "header"
+    "main"
+    "sidebar"
+    "footer";
+}
+header { grid-area: header;  background-color: #ddd6fe; }
+nav    { grid-area: sidebar; background-color: #fecdd3; }
+main   { grid-area: main;    background-color: #a7f3d0; min-height: 100px; }
+footer { grid-area: footer;  background-color: #fde68a; }
+.page > * { padding: 1rem; border-radius: 8px; }
+
+@media (min-width: 600px) {
+  .page {
+    grid-template-columns: 180px 1fr;
+    grid-template-areas:
+      "header  header"
+      "sidebar main"
+      "footer  footer";
   }
-  [data-theme="dark"] { --bg: #16151d; --text: #eee; --brand: #b4a2ff; }
-  body { background: var(--bg); color: var(--text); font-family: system-ui; padding: var(--space); transition: background .3s, color .3s; }
-  .btn { background: var(--brand); color: var(--bg); border: 0; padding: .6em 1.2em; border-radius: var(--radius); font: inherit; cursor: pointer; }
-</style>
-<h2>Theme switcher</h2>
-<button class="btn" onclick="
-  const r=document.documentElement;
-  r.dataset.theme = r.dataset.theme==='dark' ? 'light' : 'dark'">Toggle theme</button>
+}
 </textarea>
-<p>Tip: keep a small design-token set (colors, spacing, radius, font sizes) in <code>:root</code> and use only those throughout.</p>
 
-<section class="exercises"><h2>Exercises</h2><ol>
-<li>Build a card with a badge pinned to its top-right corner using <code>relative</code> + <code>absolute</code>.</li>
-<li>Make a sticky table header and a sticky sidebar.</li>
-<li>Take your Lesson 7 dashboard and make it mobile-first with two breakpoints.</li>
-<li>Create light, dark and "high-contrast" themes using only custom properties and a <code>data-theme</code> attribute.</li>
-<li>Use a container query so a card switches from stacked to side-by-side based on its own width.</li>
-<li>Test with DevTools device mode and a real phone on your local network.</li>
+<h2>Fluid sizes with <code>clamp()</code></h2>
+<p>A big heading that suits a laptop is far too big on a phone. Instead of changing its size at each breakpoint, let it scale smoothly with the screen, between a minimum and a maximum:</p>
+<textarea class="code" data-lang="css" data-run data-height="160px" data-html='<h1>A fluid heading</h1><p>Resize the result: the heading grows and shrinks smoothly, but never below 1.75rem or above 3.5rem.</p>'>
+h1 {
+  font-size: clamp(1.75rem, 5vw + 1rem, 3.5rem);
+  /*               minimum  preferred   maximum */
+  line-height: 1.1;
+}
+</textarea>
+<p><code>clamp(min, preferred, max)</code> uses the preferred value, but never goes below the minimum or above the maximum. <code>5vw</code> is 5% of the window's width, so the preferred size grows with the screen. Adding <code>+ 1rem</code> keeps the text zoomable. (<code>min()</code> and <code>max()</code> also exist: <code>width: min(100%, 40rem)</code> means "full width, but no more than 40rem".)</p>
+
+<h2>Other things you can test</h2>
+<p>Media queries aren't only about width. These check the user's settings:</p>
+<textarea class="code" data-lang="css">
+@media (prefers-color-scheme: dark) { ... }      /* they've chosen dark mode */
+@media (prefers-reduced-motion: reduce) { ... }  /* they want less animation (next lesson) */
+@media (hover: hover) { ... }                    /* they have a mouse that can hover */
+@media print { ... }                             /* the page is being printed */
+</textarea>
+
+<h2>CSS variables</h2>
+<p>Imagine your brand colour appears in 30 places in your CSS, and the designer wants a slightly different shade. Finding and replacing 30 hex codes is tedious and error-prone. <dfn>CSS variables</dfn> (officially, <dfn>custom properties</dfn>) let you name a value once and use it everywhere:</p>
+<textarea class="code" data-lang="css" data-run data-height="200px" data-html='<h2>Our menu</h2><p>Freshly baked, every morning.</p><a class="btn" href="#">Order now</a> <a href="#">See more</a>'>
+:root {
+  --brand: #b45309;           /* define: two dashes, then any name you like */
+  --text: #292524;
+  --radius: 8px;
+}
+
+body { color: var(--text); }
+h2 { color: var(--brand); }
+a { color: var(--brand); }
+.btn {
+  background-color: var(--brand);     /* use: var(--name) */
+  color: white;
+  padding: 0.5em 1em;
+  border-radius: var(--radius);
+  text-decoration: none;
+}
+</textarea>
+<div class="try"><span class="label">Try it</span>Change <code>--brand</code> to <code>#2563eb</code>. Everything brand-coloured changes at once.</div>
+<ul>
+<li>Variable names start with two dashes: <code>--brand</code>, <code>--space-lg</code>.</li>
+<li><code>:root</code> means the <code>&lt;html&gt;</code> element, so variables defined there are available everywhere.</li>
+<li><code>var(--name)</code> uses one. You can give a fallback, used if it isn't defined: <code>var(--brand, orange)</code>.</li>
+<li>Variables are inherited, and can be changed for one part of the page. Set <code>--brand: green</code> on <code>.footer</code>, and everything inside the footer that uses <code>var(--brand)</code> turns green.</li>
+</ul>
+
+<h3>A set of design tokens</h3>
+<p>Many sites define all their key values as variables at the top of the stylesheet. Designers call these <dfn>design tokens</dfn>:</p>
+<textarea class="code" data-lang="css" data-file="styles.css (top)">
+:root {
+  /* Colours */
+  --color-bg: #fffdf8;
+  --color-text: #222;
+  --color-muted: #666;
+  --color-brand: #b45309;
+  --color-surface: #ffffff;
+  --color-border: #e5e5e5;
+
+  /* Spacing: a consistent scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2.5rem;
+
+  /* Other */
+  --radius: 0.5rem;
+  --font-body: system-ui, sans-serif;
+  --font-heading: Georgia, serif;
+}
+</textarea>
+<p>Using a fixed spacing scale (instead of a different number every time) is one of the simplest ways to make a design look consistent and professional.</p>
+
+<h2>Dark mode</h2>
+<p>With colours in variables, dark mode is just a different set of values. This follows the user's system setting (in Windows, macOS, iOS and Android settings):</p>
+<textarea class="code" data-lang="css" data-run data-height="220px" data-html='<div class="card"><h2>Hello</h2><p>Switch your computer between light and dark mode and I follow. Or edit the dark colours below.</p><a href="#">A link</a></div>'>
+:root {
+  color-scheme: light dark;    /* also switches scroll bars and form controls */
+  --bg: #ffffff;
+  --text: #1f2937;
+  --surface: #f3f4f6;
+  --brand: #b45309;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111827;
+    --text: #e5e7eb;
+    --surface: #1f2937;
+    --brand: #fbbf24;          /* brighter, so it stands out on dark */
+  }
+}
+
+body { background-color: var(--bg); color: var(--text); }
+.card { background-color: var(--surface); padding: 1rem; border-radius: 8px; }
+a { color: var(--brand); }
+</textarea>
+<p>Your rules don't change at all; only the variable values do. (Letting people switch themes with a button needs a little JavaScript, which you'll write in Part 4.)</p>
+<div class="callout tip"><span class="label">Dark mode tips</span>Use a very dark grey rather than pure black for the background, and an off-white rather than pure white for text: it's easier on the eyes. Bright colours usually need adjusting so they don't glare. And check contrast in both modes.</div>
+
+<div class="callout mistake"><span class="label">Common mistakes</span><ul>
+<li><strong>Forgetting the viewport <code>&lt;meta&gt;</code> tag</strong>: media queries then don't work as expected on phones.</li>
+<li><strong>Desktop first with <code>max-width</code> queries everywhere</strong>: possible, but harder to manage. Start mobile first.</li>
+<li><strong>Too many breakpoints</strong>, one per device. Let flexible layouts do most of the work.</li>
+<li><strong>Media queries before the normal rules</strong>: they must come after, or the normal rules override them.</li>
+<li><strong>Forgetting <code>var()</code></strong>: <code>color: --brand</code> doesn't work; <code>color: var(--brand)</code> does.</li>
+</ul></div>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li>Responsive = viewport tag + flexible layouts and images + media queries.</li>
+<li>Mobile first: base styles for phones, then <code>@media (min-width: ...)</code> for larger screens.</li>
+<li>Test with DevTools' device toolbar; add breakpoints where the design breaks.</li>
+<li><code>clamp(min, preferred, max)</code> for fluid sizes.</li>
+<li>Variables: define <code>--name: value</code> on <code>:root</code>, use <code>var(--name)</code>.</li>
+<li>Dark mode: change variable values inside <code>@media (prefers-color-scheme: dark)</code>, with <code>color-scheme: light dark</code>.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2><ol>
+<li>Open your own site in DevTools' device toolbar at 375px wide (a typical phone). Fix anything that overflows or is hard to read.</li>
+<li>Make your header stack on phones and become a row from 640px.</li>
+<li>Move your site's colours, fonts and spacing into variables at the top of <code>styles.css</code>, and use them everywhere.</li>
+<li>Add a dark mode with <code>prefers-color-scheme</code>, and check it by switching your system setting (or in DevTools: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd>, then type "dark").</li>
+<li>Make your main heading fluid with <code>clamp()</code>.</li>
 </ol></section>
 
-<section class="checkpoint"><h2>Checkpoint</h2>
-<details><summary>Why is my absolutely positioned child in the wrong place?</summary>No ancestor is positioned, so it uses the viewport/initial containing block. Add <code>position: relative</code> to the intended parent.</details>
-<details><summary>Why mobile-first?</summary>Small-screen styles are simpler, so the base is lean and enhancements load only where needed; min-width queries layer cleanly.</details>
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>What does "mobile first" mean in CSS?</summary>Write the base styles for small screens, then use <code>min-width</code> media queries to add changes for larger screens.</details>
+<details><summary>Where should media queries go in your stylesheet, and why?</summary>After the rules they change. With equal specificity, the later rule wins, so a media query placed earlier would be overridden.</details>
+<details><summary>What does <code>font-size: clamp(1.5rem, 4vw, 3rem)</code> do?</summary>Sets the size to 4% of the window width, but never smaller than 1.5rem or larger than 3rem.</details>
+<details><summary>Why put colours in variables before adding dark mode?</summary>Then dark mode only needs to change the variable values in one place, instead of overriding every rule that uses a colour.</details>
 </section>
 </article></main>
 <script src="assets/lessons.js"></script>

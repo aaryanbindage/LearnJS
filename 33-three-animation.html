@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lesson 33 — Animation Loop, Transforms & Controls</title>
+<title>Animation Loop, Transforms & Controls</title>
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body data-slug="33-three-animation">
 <main><article>
-<h1>Lesson 33 — Animation loop, transforms &amp; controls</h1>
+<h1>Animation loop, transforms &amp; controls</h1>
 <p class="lede">Make the scene move at a consistent speed on any machine, understand the scene graph's transforms, and let users explore with the mouse.</p>
 
 <h2>Transforms and the scene graph</h2>
@@ -52,7 +52,7 @@ current.lerp(target, 1 - Math.exp(-dt * 8));      // higher number = snappier
 THREE.MathUtils.lerp(a, b, t); THREE.MathUtils.clamp(v, min, max);
 THREE.MathUtils.damp(x, y, lambda, dt); THREE.MathUtils.mapLinear(x, a1, a2, b1, b2);
 </textarea>
-<p>For timelines, sequences and easing curves use <strong>GSAP</strong> (<code>gsap.to(mesh.position, { x: 3, duration: 1, ease: "power2.inOut" })</code>), or Three's built-in <code>AnimationMixer</code> for baked clips (Lesson 34).</p>
+<p>For timelines, sequences and easing curves use <strong>GSAP</strong> (<code>gsap.to(mesh.position, { x: 3, duration: 1, ease: "power2.inOut" })</code>), or Three's built-in <code>AnimationMixer</code> for baked clips (“<a href="34-three-models.html">Textures, glTF models &amp; environment</a>”).</p>
 
 <h2>Controls and a debug GUI (live)</h2>
 <p>Drag to orbit, scroll to zoom, right-drag to pan. The panel changes values live.</p>

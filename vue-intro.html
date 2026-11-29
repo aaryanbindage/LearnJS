@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meet Vue</title>
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body data-slug="vue-intro">
+<main><article>
+<h1>Meet Vue: templates &amp; reactivity</h1>
+<p class="lede">Vue is the other hugely popular way to build user interfaces, alongside React. It solves the same problem (keeping the page in sync with your data) in a different style: you write HTML-like <em>templates</em>, and Vue tracks your data and updates the page whenever it changes. Many people find it the gentlest framework to start with. This part of the course teaches Vue with TypeScript, and every example runs live.</p>
+
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Create your first Vue app and understand each piece of it.</li>
+<li>Store changing data with <code>ref</code>, and understand <code>.value</code>.</li>
+<li>Use the template syntax: <code>{{ }}</code>, <code>v-bind</code>, <code>v-on</code>, <code>v-if</code>, <code>v-model</code>.</li>
+<li>Group data with <code>reactive</code>, and derive data with <code>computed</code>.</li>
+<li>Type your Vue state with TypeScript.</li>
+</ul><p class="time">About 50 minutes. You should have done the React part first; we'll compare as we go. (If you skipped it, you'll still be fine.)</p></section>
+
+<h2>The problem, again</h2>
+<p>Remember the to-do app from the Events lesson? Every time the data changed, you had to call <code>render()</code> yourself to rebuild the page. React's answer was: describe the UI as a function of state, and call <code>setState</code> to re-render. Vue's answer is: <strong>use special "reactive" variables, and Vue will notice when they change</strong>. You just change the data. Vue updates exactly the parts of the page that used it.</p>
+
+<h2>Your first Vue app</h2>
+<p>Type in the box and watch the heading change. Then read the explanation below.</p>
+<textarea class="code" data-lang="ts" data-run data-html='<div id="app"></div>'>
+import { createApp, ref } from "vue";
+
+createApp({
+  setup() {
+    const name = ref("Ada");    // a reactive value
+    return { name };            // make it available to the template
+  },
+  template: `
+    <h1>Hello, {{ name }}!</h1>
+    <input v-model="name">
+  `,
+}).mount("#app");
+</textarea>
+<ol class="steps">
+<li><code>createApp({...})</code> creates a Vue app from a <dfn>component</dfn>: an object describing a piece of UI. This one is the whole app.</li>
+<li><code>setup()</code> runs once, when the component starts. It creates the component's data and returns the things the template is allowed to use.</li>
+<li><code>ref("Ada")</code> creates a <dfn>ref</dfn>: a reactive box holding a value. When the value inside changes, Vue updates everything that shows it.</li>
+<li><code>template</code> is HTML with extra Vue features. <code>{{ name }}</code> shows a value. <code>v-model="name"</code> connects the input to the ref in both directions: typing changes <code>name</code>, and changing <code>name</code> changes the input.</li>
+<li><code>.mount("#app")</code> puts the app into the page, inside <code>&lt;div id="app"&gt;</code>.</li>
+</ol>
+<div class="callout"><span class="label">About these examples</span>In a real Vue project, each component lives in its own <code>.vue</code> file, with the template written as plain HTML, not inside a string. You'll set that up in the last lesson of this part. The ideas and the code inside <code>setup</code> are exactly the same, so these live examples teach you real Vue.</div>
+
+<h2>Refs and <code>.value</code></h2>
+<p>A ref is a box. In your TypeScript code, you read and change what's inside with <code>.value</code>. In the template, Vue unwraps it for you, so you write just <code>count</code>:</p>
+<textarea class="code" data-lang="ts" data-run data-html='<div id="app"></div>'>
+import { createApp, ref } from "vue";
+
+createApp({
+  setup() {
+    const count = ref(0);
+
+    function increment() {
+      count.value++;               // in code: .value
+      console.log("count is now", count.value);
+    }
+
+    return { count, increment };
+  },
+  template: `
+    <p>You clicked {{ count }} times.</p>
+    <button @click="increment">Click me</button>
+    <button @click="count = 0">Reset</button>
+  `,
+}).mount("#app");
+</textarea>
+<p>Why the box? JavaScript can't tell when a plain variable like <code>let count = 0</code> changes. But Vue <em>can</em> watch when someone reads or writes <code>.value</code> on its box. That's how it knows what to update. Compare with React, where you call <code>setCount(count + 1)</code>; in Vue, you change the value directly: <code>count.value++</code>.</p>
+<div class="callout mistake"><span class="label">Most common Vue mistake</span>Forgetting <code>.value</code> in your code: <code>count++</code> tries to add 1 to the box itself. (In the template, it's the opposite: don't write <code>.value</code>.) TypeScript catches most of these for you.</div>
+
+<h2>Template syntax</h2>
+<p>Vue templates are HTML plus a few special attributes, called <dfn>directives</dfn>, that start with <code>v-</code>:</p>
+<textarea class="code" data-lang="ts" data-run data-html='<div id="app"></div>'>
+import { createApp, ref } from "vue";
+
+createApp({
+  setup() {
+    const loggedIn = ref(false);
+    const user = ref("Ada");
+    const fontSize = ref(18);
+    return { loggedIn, user, fontSize };
+  },
+  template: `
+    <!-- v-if / v-else: show one thing or another -->
+    <p v-if="loggedIn">Welcome back, {{ user }}!</p>
+    <p v-else>Please log in.</p>
+    <button @click="loggedIn = !loggedIn">{{ loggedIn ? "Log out" : "Log in" }}</button>
+
+    <!-- :attr, :style and :class take JavaScript values -->
+    <a :href="'https://example.com/users/' + user">Profile link</a>
+    <p :style="{ fontSize: fontSize + 'px' }" :class="{ big: fontSize > 24 }">Resize me</p>
+    <input type="range" min="12" max="40" v-model.number="fontSize">
+  `,
+}).mount("#app");
+</textarea>
+<table>
+<tr><th>Syntax</th><th>Means</th><th>React equivalent</th></tr>
+<tr><td><code>{{ expr }}</code></td><td>Show a value as text</td><td><code>{expr}</code></td></tr>
+<tr><td><code>v-bind:src="expr"</code>, short <code>:src="expr"</code></td><td>Set an attribute from a value</td><td><code>src={expr}</code></td></tr>
+<tr><td><code>v-on:click="fn"</code>, short <code>@click="fn"</code></td><td>Listen for an event</td><td><code>onClick={fn}</code></td></tr>
+<tr><td><code>v-if</code> / <code>v-else-if</code> / <code>v-else</code></td><td>Show elements only when a condition is true</td><td><code>{cond ? a : b}</code></td></tr>
+<tr><td><code>v-show</code></td><td>Hide with CSS instead (cheaper for things toggled often)</td><td>a <code>style</code></td></tr>
+<tr><td><code>v-model</code></td><td>Two-way binding for inputs</td><td><code>value</code> + <code>onChange</code></td></tr>
+<tr><td><code>v-for</code></td><td>Repeat for each item in a list (next lessons)</td><td><code>.map()</code></td></tr>
+</table>
+<p>Inside the quotes of a directive, and inside <code>{{ }}</code>, you write a JavaScript <em>expression</em>. <code>v-model.number</code> has a <dfn>modifier</dfn>: it converts the input's text into a number. Other handy ones: <code>v-model.trim</code>, and <code>@submit.prevent</code> (calls <code>preventDefault()</code> for you).</p>
+
+<h2>Grouping data: <code>reactive</code></h2>
+<p>For an object with several related values, <code>reactive</code> makes the whole object reactive. No <code>.value</code> needed: you use it like a normal object.</p>
+<textarea class="code" data-lang="ts" data-run data-html='<div id="app"></div>'>
+import { createApp, reactive } from "vue";
+
+createApp({
+  setup() {
+    const form = reactive({ email: "", password: "", remember: true });
+
+    function submit() {
+      console.log("Logging in", form.email, "remember:", form.remember);
+    }
+    return { form, submit };
+  },
+  template: `
+    <form @submit.prevent="submit">
+      <p><label>Email <input v-model.trim="form.email" type="email"></label></p>
+      <p><label>Password <input v-model="form.password" type="password"></label></p>
+      <p><label><input v-model="form.remember" type="checkbox"> Remember me</label></p>
+      <button :disabled="!form.email || form.password.length < 8">Log in</button>
+    </form>
+  `,
+}).mount("#app");
+</textarea>
+<p>The Log in button is disabled until there's an email and an 8-character password. There's no code that updates the button: the <code>:disabled</code> expression just re-runs whenever <code>form</code> changes.</p>
+<div class="callout tip"><span class="label">ref or reactive?</span>The Vue team recommends using <code>ref</code> by default, for everything (it works for objects too: <code>ref({ email: "" })</code>, then <code>form.value.email</code>). Use <code>reactive</code> when you like its look for a group of form fields. One trap: don't replace a reactive object (<code>form = {...}</code>) or destructure it (<code>const { email } = form</code>); you'd lose the connection to Vue.</div>
+
+<h2>Derived values: <code>computed</code></h2>
+<p>When a value can be calculated from other values, don't store it separately. Use <code>computed</code>: Vue recalculates it only when the values it uses change.</p>
+<textarea class="code" data-lang="ts" data-run data-html='<div id="app"></div>'>
+import { createApp, ref, computed } from "vue";
+
+createApp({
+  setup() {
+    const price = ref(12.5);
+    const quantity = ref(2);
+    const discount = ref(false);
+
+    const total = computed(() => {
+      const t = price.value * quantity.value;
+      return discount.value ? t * 0.9 : t;
+    });
+    const label = computed(() => `${quantity.value} × £${price.value.toFixed(2)}`);
+
+    return { price, quantity, discount, total, label };
+  },
+  template: `
+    <p><label>Quantity <input type="number" min="1" v-model.number="quantity"></label></p>
+    <p><label><input type="checkbox" v-model="discount"> 10% discount</label></p>
+    <p>{{ label }} = <strong>£{{ total.toFixed(2) }}</strong></p>
+  `,
+}).mount("#app");
+</textarea>
+<p>This is like the "derive, don't duplicate" rule from React. In Vue, <code>computed</code> also <em>caches</em> its result, so it's cheap to use in many places.</p>
+
+<h2 class="ts-head">In TypeScript</h2>
+<p>Vue is written in TypeScript, and its types are excellent. Hover over the variables in these examples: <code>ref(0)</code> is a <code>Ref&lt;number&gt;</code>, and <code>total</code> is a <code>ComputedRef&lt;number&gt;</code>. TypeScript infers them, and protects you:</p>
+<textarea class="code" data-lang="ts" data-run>
+import { ref, computed } from "vue";
+
+const count = ref(0);            // Ref<number>
+count.value = "ten";             // ✖ a number box can't hold a string
+const next = count + 1;          // ✖ forgot .value: you can't add 1 to the box itself
+
+// When the starting value doesn't tell the whole story, pass the type:
+const user = ref<{ name: string } | null>(null);
+console.log(user.value.name);    // ✖ user.value might be null
+console.log(user.value?.name);   // ✔
+
+type Status = "idle" | "loading" | "done";
+const status = ref<Status>("idle");
+status.value = "finished";       // ✖ not a valid status
+
+const doubled = computed(() => count.value * 2);   // ComputedRef<number>
+doubled.value = 5;               // ✖ computed values are read-only
+</textarea>
+<p>One limit of these in-page examples: TypeScript can't see inside the template <em>strings</em>. In a real project with <code>.vue</code> files, Vue's editor extension checks your templates too (in VS Code, install <em>Vue (Official)</em>; in Zed, install the <em>Vue</em> extension). Then a typo like <code>{{ nmae }}</code> is underlined, just like in your TypeScript.</p>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li><code>createApp({ setup, template }).mount("#app")</code> starts a Vue app. <code>setup</code> returns what the template can use.</li>
+<li><code>ref(value)</code> is a reactive box: <code>.value</code> in code, no <code>.value</code> in templates. Change it directly and the page updates.</li>
+<li>Templates: <code>{{ }}</code>, <code>:attr</code>, <code>@event</code>, <code>v-if</code>/<code>v-else</code>, <code>v-show</code>, <code>v-model</code> (with <code>.number</code>, <code>.trim</code>), <code>@submit.prevent</code>.</li>
+<li><code>reactive(object)</code> for groups of values; <code>computed(() =&gt; ...)</code> for derived, cached values.</li>
+<li>TypeScript infers <code>Ref&lt;T&gt;</code>; pass a type with <code>ref&lt;T&gt;()</code> when needed.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2>
+<textarea class="code" data-lang="ts" data-run data-html='<div id="app"></div>'>
+// Practice space: build each exercise here
+import { createApp, ref, computed } from "vue";
+
+createApp({
+  setup() {
+    return {};
+  },
+  template: `<p>Edit me</p>`,
+}).mount("#app");
+</textarea>
+<ol>
+<li>A temperature converter: an input for Celsius, and a computed Fahrenheit shown below it (<code>c * 9 / 5 + 32</code>).
+<details><summary>Show answer</summary><textarea class="code" data-lang="ts" data-run data-html='<div id="app"></div>'>
+import { createApp, ref, computed } from "vue";
+
+createApp({
+  setup() {
+    const celsius = ref(20);
+    const fahrenheit = computed(() => celsius.value * 9 / 5 + 32);
+    return { celsius, fahrenheit };
+  },
+  template: `
+    <label>Celsius <input type="number" v-model.number="celsius"></label>
+    <p>{{ celsius }}°C is {{ fahrenheit.toFixed(1) }}°F</p>
+  `,
+}).mount("#app");
+</textarea></details></li>
+<li>A "show password" checkbox that switches a password input's <code>type</code> between <code>"password"</code> and <code>"text"</code> (hint: <code>:type</code>).
+<details><summary>Show answer</summary><textarea class="code" data-lang="ts" data-run data-html='<div id="app"></div>'>
+import { createApp, ref } from "vue";
+
+createApp({
+  setup() {
+    const password = ref("");
+    const show = ref(false);
+    return { password, show };
+  },
+  template: `
+    <input :type="show ? 'text' : 'password'" v-model="password">
+    <label><input type="checkbox" v-model="show"> Show password</label>
+    <p v-if="password.length > 0 && password.length < 8">Too short</p>
+  `,
+}).mount("#app");
+</textarea></details></li>
+<li>A character counter for a <code>&lt;textarea&gt;</code> with a 140 limit, that turns red (with a <code>:style</code>) when over the limit.</li>
+</ol></section>
+
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>When do you write <code>.value</code>?</summary>When you read or change a ref in your TypeScript/JavaScript code. Not in templates, where Vue unwraps refs for you.</details>
+<details><summary>What's the difference between <code>v-if</code> and <code>v-show</code>?</summary><code>v-if</code> adds and removes the element from the page. <code>v-show</code> keeps it and hides it with CSS, which is cheaper when you toggle often.</details>
+<details><summary>Why use <code>computed</code> instead of another <code>ref</code> for a total?</summary>A computed value always matches the values it's calculated from, and is only recalculated when they change. A separate ref could go out of sync.</details>
+</section>
+</article></main>
+<script src="assets/lessons.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

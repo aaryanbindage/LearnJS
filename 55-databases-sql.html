@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lesson 55 — Databases & SQL</title>
+<title>Databases & SQL</title>
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body data-slug="55-databases-sql">
 <main><article>
-<h1>Lesson 55 — Databases &amp; SQL</h1>
+<h1>Databases &amp; SQL</h1>
 <p class="lede">Almost every real application is a user interface over a database. SQL is more than 50 years old and still the most valuable data skill you can learn. Practice below with a real SQLite database running in your browser.</p>
 
 <h2>Relational model</h2>
@@ -58,10 +58,10 @@ ORDER BY revenue DESC;
       const sets = db.exec(sql.innerText);
       const last = sets[sets.length - 1];
       if (!last) { result.textContent = "OK (no rows returned)"; return; }
-      const esc = s => String(s ?? "NULL").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+      const esc = s => String(s ?? "NULL").replace(/[&<>]/g, c => ({ "&": "&amp;amp;", "<": "&amp;lt;", ">": "&amp;gt;" }[c]));
       result.innerHTML = "<table><tr>" + last.columns.map(c => "<th>" + esc(c) + "</th>").join("") + "</tr>" +
         last.values.map(r => "<tr>" + r.map(v => "<td>" + esc(v) + "</td>").join("") + "</tr>").join("") + "</table>";
-    } catch (e) { result.innerHTML = '<div class="err">' + String(e.message).replace(/</g, "&lt;") + "</div>"; }
+    } catch (e) { result.innerHTML = '<div class="err">' + String(e.message).replace(/</g, "&amp;lt;") + "</div>"; }
     db.close();
   };
 </script>
@@ -208,7 +208,7 @@ const hits = await r.incr(`rate:${ip}:${Math.floor(Date.now() / 60000)}`);  // a
 await r.expire(`rate:${ip}:${Math.floor(Date.now() / 60000)}`, 60);
 await r.zAdd("leaderboard", [{ score: 4200, value: "ada" }]);              // sorted set: ranked leaderboards
 const top = await r.zRangeWithScores("leaderboard", 0, 9, { REV: true });
-await r.publish("chat:room1", JSON.stringify({ text: "hi" }));              // pub/sub backplane for WebSockets (Lesson 59)
+await r.publish("chat:room1", JSON.stringify({ text: "hi" }));              // pub/sub backplane for WebSockets (see “Real-time: WebSockets & multiplayer state”)
 // Redis is memory-first: treat it as a cache or fast store with a known recovery story, not your only copy of important data.
 </textarea>
 <h3>SQL vs NoSQL: choosing</h3>
@@ -218,6 +218,8 @@ await r.publish("chat:room1", JSON.stringify({ text: "hi" }));              // p
 <li>Mixed ("polyglot") is normal: Postgres as the source of truth, Redis for cache/queues, a search engine for text. Postgres <code>JSONB</code> columns also give you document flexibility inside SQL.</li>
 <li>NoSQL traps: duplicated data that drifts out of sync, unbounded arrays inside documents, missing indexes, and "schemaless" turning into undocumented schemas. Validate and version your document shapes.</li>
 </ul>
+
+<p>The <a href="mongodb.html">MongoDB lesson</a> that follows puts this into practice with a real document database and TypeScript. Later in this part, <a href="supabase.html">Supabase</a> (hosted Postgres) and <a href="firebase.html">Firebase</a> (hosted documents) give you a database plus login and storage as a service.</p>
 
 <h2>Choosing a database</h2>
 <table>

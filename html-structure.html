@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page structure &amp; semantic HTML</title>
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body data-slug="html-structure">
+<main><article>
+<h1>Page structure &amp; semantic HTML</h1>
+<p class="lede">Most web pages share the same big pieces: a header with a logo and menu, the main content, maybe a sidebar, and a footer. HTML has an element for each of these. Using them (instead of anonymous boxes) is called <em>semantic HTML</em>, and it makes your pages easier to style, easier to search, and usable by everyone.</p>
+
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Recognise the common regions of a web page.</li>
+<li>Use <code>&lt;header&gt;</code>, <code>&lt;nav&gt;</code>, <code>&lt;main&gt;</code>, <code>&lt;footer&gt;</code>, <code>&lt;section&gt;</code>, <code>&lt;article&gt;</code> and <code>&lt;aside&gt;</code>.</li>
+<li>Know when to use the "meaningless" boxes, <code>&lt;div&gt;</code> and <code>&lt;span&gt;</code>.</li>
+<li>Add <code>class</code> and <code>id</code> attributes, ready for CSS.</li>
+<li>Build a complete page outline.</li>
+</ul><p class="time">About 35 minutes.</p></section>
+
+<h2>What does "semantic" mean?</h2>
+<p><dfn>Semantic</dfn> means "to do with meaning". Semantic HTML uses the element that describes what something <em>is</em>. You've been doing this already: <code>&lt;h1&gt;</code> means "main heading", <code>&lt;ol&gt;</code> means "numbered list".</p>
+<div class="callout analogy"><span class="label">Analogy</span>Think of a newspaper. Even in a language you can't read, you can spot the masthead, the headlines, the articles, the adverts down the side. Semantic elements give the browser, search engines and screen readers that same map of your page.</div>
+<p>Why it matters, concretely:</p>
+<ul>
+<li>Screen reader users can jump straight to the main content or the navigation, instead of listening to the whole page.</li>
+<li>Search engines understand which part of the page is the actual content.</li>
+<li>Your own code is easier to read: <code>&lt;nav&gt;</code> tells you more than <code>&lt;div class="thing3"&gt;</code>.</li>
+</ul>
+
+<h2>The big regions</h2>
+<textarea class="code" data-lang="html" data-run data-height="460px">
+<header>
+  <p><strong>Biscuit's Bakery</strong></p>
+  <nav>
+    <ul>
+      <li><a href="#">Home</a></li>
+      <li><a href="#">Menu</a></li>
+      <li><a href="#">Contact</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+  <h1>Fresh bread, every morning</h1>
+  <p>We open at 7am, and the first loaves come out of the oven at 7:15.</p>
+</main>
+
+<footer>
+  <p>&copy; 2026 Biscuit's Bakery · 12 Sunny Lane</p>
+</footer>
+</textarea>
+<p>It doesn't look like much yet: these elements have no built-in look. That's on purpose. They describe structure; in Part 2 you'll use CSS to turn them into a real design.</p>
+<table>
+<tr><th>Element</th><th>Use it for</th></tr>
+<tr><td><code>&lt;header&gt;</code></td><td>The introductory part: site name, logo, main menu. (An article can have its own header too.)</td></tr>
+<tr><td><code>&lt;nav&gt;</code></td><td>A block of important navigation links, like the main menu. Not every group of links: just the main ones.</td></tr>
+<tr><td><code>&lt;main&gt;</code></td><td>The main content of this page: what's unique to it. <strong>Only one per page.</strong></td></tr>
+<tr><td><code>&lt;footer&gt;</code></td><td>The closing part: copyright, contact details, secondary links.</td></tr>
+</table>
+
+<h2>Inside the main content</h2>
+<p>Three more elements organise what goes inside <code>&lt;main&gt;</code>:</p>
+<table>
+<tr><th>Element</th><th>Use it for</th><th>Test</th></tr>
+<tr><td><code>&lt;article&gt;</code></td><td>A self-contained piece: a blog post, a news story, a product card, a comment.</td><td>Would it make sense on its own, shared somewhere else?</td></tr>
+<tr><td><code>&lt;section&gt;</code></td><td>A themed group of content, usually with its own heading: "Our story", "Opening hours".</td><td>Would it appear as an entry in the page's table of contents?</td></tr>
+<tr><td><code>&lt;aside&gt;</code></td><td>Content related to, but separate from, the main content: a sidebar, a "did you know?" box, related links.</td><td>Could you remove it without the main content losing anything?</td></tr>
+</table>
+<textarea class="code" data-lang="html" data-run data-height="520px">
+<main>
+  <h1>Biscuit's blog</h1>
+
+  <article>
+    <header>
+      <h2>Why sourdough takes three days</h2>
+      <p>Posted on <time datetime="2026-03-12">12 March 2026</time></p>
+    </header>
+    <p>Good things take time. Here's what happens to the dough on each day.</p>
+
+    <section>
+      <h3>Day one: the starter</h3>
+      <p>We feed our starter with flour and water...</p>
+    </section>
+    <section>
+      <h3>Day two: the dough</h3>
+      <p>Mix, fold, and leave it overnight in the fridge...</p>
+    </section>
+  </article>
+
+  <aside>
+    <h2>Did you know?</h2>
+    <p>Our starter is twelve years old. We call it Gerald.</p>
+  </aside>
+</main>
+</textarea>
+<p>Notice the headings still form a sensible outline: <code>h1</code> for the page, <code>h2</code> for the article and the aside, <code>h3</code> for the article's sections.</p>
+<div class="callout tip"><span class="label">Don't overthink it</span>Beginners often worry about whether something is a <code>&lt;section&gt;</code> or an <code>&lt;article&gt;</code>. Both are fine choices in many cases. What matters most: one <code>&lt;main&gt;</code>, a <code>&lt;nav&gt;</code> for the main menu, a <code>&lt;header&gt;</code> and <code>&lt;footer&gt;</code>, and good headings.</div>
+
+<h2>The meaningless boxes: <code>&lt;div&gt;</code> and <code>&lt;span&gt;</code></h2>
+<p>Sometimes you need to group things only so you can style or arrange them, and no element describes them. That's what these two are for:</p>
+<ul>
+<li><code>&lt;div&gt;</code> ("division") is a generic <strong>block</strong>: it starts on a new line and takes the full width.</li>
+<li><code>&lt;span&gt;</code> is a generic <strong>inline</strong> piece: it sits inside a line of text.</li>
+</ul>
+<textarea class="code" data-lang="html" data-run data-height="200px">
+<div style="background: #fde68a; padding: 8px">
+  <p>This div groups two paragraphs, so they can share a yellow background.</p>
+  <p>Divs start on a new line and stretch across.</p>
+</div>
+<p>A span can colour <span style="color: crimson">just a few words</span> in a sentence.</p>
+</textarea>
+<p>(The <code>style</code> attribute adds CSS directly to one element. It's handy for a quick demo, but you'll soon learn a much better way.)</p>
+<h3>Block and inline</h3>
+<p>That difference applies to every element. <dfn>Block</dfn> elements, like <code>&lt;p&gt;</code>, <code>&lt;h1&gt;</code>, <code>&lt;ul&gt;</code>, <code>&lt;div&gt;</code> and <code>&lt;section&gt;</code>, start on a new line. <dfn>Inline</dfn> elements, like <code>&lt;a&gt;</code>, <code>&lt;strong&gt;</code>, <code>&lt;em&gt;</code>, <code>&lt;span&gt;</code> and <code>&lt;img&gt;</code>, flow along inside text. You'll learn to change this with CSS, but it's the starting point for every layout.</p>
+<div class="callout mistake"><span class="label">"Div soup"</span>Some sites are built entirely from divs: <code>&lt;div class="header"&gt;</code>, <code>&lt;div class="nav"&gt;</code>, <code>&lt;div class="button"&gt;</code>. They can be made to look identical, but they lose all the meaning, and a div pretending to be a button can't be used with a keyboard. Reach for the semantic element first, and use a div only when nothing else fits.</div>
+
+<h2>Naming things: <code>class</code> and <code>id</code></h2>
+<p>Two attributes let you name elements, so CSS (and later JavaScript) can find them:</p>
+<textarea class="code" data-lang="html">
+<!-- class: a label you can give to many elements; an element can have several, separated by spaces -->
+<article class="card">...</article>
+<article class="card featured">...</article>
+
+<!-- id: a unique name; only one element on the page may have it -->
+<section id="opening-hours">...</section>
+</textarea>
+<p>You'll use <code>class</code> constantly in Part 2. Use lowercase words joined with hyphens, and name things by what they are (<code>card</code>, <code>price</code>), not how they look (<code>red-box</code>), because the look will change.</p>
+
+<h2>Putting it together: a full page</h2>
+<p>Here's a complete page, skeleton and all. Read through it and see if you can picture the layout. Then try changing it into a page about something you like.</p>
+<textarea class="code" data-lang="html" data-run data-height="620px">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Biscuit's Bakery</title>
+</head>
+<body>
+  <header>
+    <p><a href="/">Biscuit's Bakery</a></p>
+    <nav>
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/menu.html">Menu</a></li>
+        <li><a href="/contact.html">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Fresh bread, every morning</h1>
+
+    <section id="todays-bakes">
+      <h2>Today's bakes</h2>
+      <article class="card">
+        <h3>Sourdough loaf</h3>
+        <p>Three days in the making. £4.50</p>
+      </article>
+      <article class="card">
+        <h3>Cinnamon buns</h3>
+        <p>Sticky, warm and gone by 10am. £2.20</p>
+      </article>
+    </section>
+
+    <section id="opening-hours">
+      <h2>Opening hours</h2>
+      <p>Monday to Saturday, 7am to 3pm.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Biscuit's Bakery · <a href="mailto:hello@example.com">hello@example.com</a></p>
+  </footer>
+</body>
+</html>
+</textarea>
+
+<div class="callout mistake"><span class="label">Common mistakes</span><ul>
+<li><strong>More than one <code>&lt;main&gt;</code></strong> on a page.</li>
+<li><strong>A <code>&lt;section&gt;</code> with no heading</strong>: if it has no natural heading, it's probably just a <code>&lt;div&gt;</code>.</li>
+<li><strong>Wrapping every group of links in <code>&lt;nav&gt;</code></strong>: keep it for the main navigation blocks.</li>
+<li><strong>Using divs for everything</strong>.</li>
+<li><strong>Choosing an element for its look</strong>: structure first, looks with CSS.</li>
+</ul></div>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li>Semantic HTML: use the element that describes what the content is.</li>
+<li>Page regions: <code>&lt;header&gt;</code>, <code>&lt;nav&gt;</code>, <code>&lt;main&gt;</code> (one per page), <code>&lt;footer&gt;</code>.</li>
+<li>Inside: <code>&lt;article&gt;</code> (self-contained), <code>&lt;section&gt;</code> (themed, with a heading), <code>&lt;aside&gt;</code> (related extras).</li>
+<li><code>&lt;div&gt;</code> (block) and <code>&lt;span&gt;</code> (inline) have no meaning: use them only for grouping and styling.</li>
+<li><code>class</code> labels many elements; <code>id</code> names one.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2>
+<textarea class="code" data-lang="html" data-run data-height="220px">
+<!-- Practice space -->
+
+</textarea>
+<ol>
+<li>Which element would you use for: a product in an online shop; the "Related products" box beside it; the site's main menu; the copyright line?
+<details><summary>Show answer</summary><code>&lt;article&gt;</code>; <code>&lt;aside&gt;</code>; <code>&lt;nav&gt;</code> (inside the <code>&lt;header&gt;</code>); <code>&lt;footer&gt;</code>.</details></li>
+<li>Rewrite this "div soup" with semantic elements: <code>&lt;div class="top"&gt;&lt;div class="menu"&gt;...links...&lt;/div&gt;&lt;/div&gt; &lt;div class="content"&gt;...&lt;/div&gt; &lt;div class="bottom"&gt;...&lt;/div&gt;</code>
+<details><summary>Show answer</summary><code>&lt;header&gt;&lt;nav&gt;...&lt;/nav&gt;&lt;/header&gt; &lt;main&gt;...&lt;/main&gt; &lt;footer&gt;...&lt;/footer&gt;</code></details></li>
+<li>On your computer, give your <code>index.html</code> and <code>about.html</code> the same header (with a nav linking to both pages) and footer, with each page's content in <code>&lt;main&gt;</code>. You'll style these pages in Part 2.</li>
+</ol></section>
+
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>What's the difference between <code>&lt;div&gt;</code> and <code>&lt;section&gt;</code>?</summary>A <code>&lt;section&gt;</code> is a themed part of the content, normally with a heading. A <code>&lt;div&gt;</code> means nothing: it's only a box for grouping or styling.</details>
+<details><summary>How many <code>&lt;main&gt;</code> elements should a page have?</summary>One.</details>
+<details><summary>What's the difference between a block and an inline element?</summary>Block elements start on a new line and take the full width; inline elements flow along within a line of text.</details>
+</section>
+</article></main>
+<script src="assets/lessons.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

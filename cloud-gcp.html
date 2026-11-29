@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud computing with Google Cloud</title>
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body data-slug="cloud-gcp">
+<main><article>
+<h1>Cloud computing with Google Cloud</h1>
+<p class="lede">Google Cloud (GCP, for Google Cloud Platform) is the third of the big cloud providers, and the home of Firebase. Its standout service for web developers is <em>Cloud Run</em>: give it a container, and it runs it with automatic HTTPS and scaling, down to zero when nobody's using it. It's about as easy as Render, with the power of a full cloud behind it. In this lesson you'll set up a project safely, deploy a TypeScript API to Cloud Run, connect it to a database and secrets, and store files.</p>
+
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Understand projects, billing and IAM in Google Cloud.</li>
+<li>Set up the <code>gcloud</code> command-line tool and a budget alert.</li>
+<li>Deploy a TypeScript API to Cloud Run, from source or a Dockerfile.</li>
+<li>Configure environment variables and Secret Manager secrets.</li>
+<li>Use Cloud SQL, Firestore and Cloud Storage from your service.</li>
+<li>Set up continuous deployment, clean up, and compare GCP with AWS.</li>
+</ul><p class="time">About 75 minutes. Requires the Docker &amp; CI/CD lesson; the Firebase and AWS lessons help.</p></section>
+
+<h2>How Google Cloud is organised</h2>
+<ul>
+<li><strong>Projects</strong>: everything you create belongs to a project, which has its own resources, permissions and bills. Make one project per app (or per app <em>and</em> environment, like <code>notes-dev</code> and <code>notes-prod</code>). Deleting a project deletes everything in it, which makes cleaning up easy.</li>
+<li><strong>Billing account</strong>: a project must be linked to one to use paid services. New customers usually get free trial credit, and many services have an always-free monthly allowance; check the current offers.</li>
+<li><strong>IAM</strong>: like AWS, every action is checked against permissions. People and <dfn>service accounts</dfn> (identities for your code) are given <dfn>roles</dfn>, such as <code>roles/storage.objectViewer</code>. Least privilege applies here too.</li>
+<li><strong>Regions</strong>: like <code>europe-west2</code> (London) or <code>us-central1</code> (Iowa).</li>
+</ul>
+<p>Remember Firebase? Every Firebase project is a Google Cloud project. Open it in the Google Cloud console and you'll find your Firestore database and Cloud Functions there too.</p>
+
+<h2>Step 1: set up safely</h2>
+<ol class="steps">
+<li>Sign in at <code>console.cloud.google.com</code> with a Google account (turn on 2-step verification for it), create a project, and link a billing account.</li>
+<li><strong>Set a budget alert</strong> straight away: <em>Billing → Budgets &amp; alerts</em>, a small monthly amount, emailing you at 50%, 90% and 100%.</li>
+<li>Install the <strong>Google Cloud CLI</strong> (<code>gcloud</code>) from Google's docs, then:</li>
+</ol>
+<textarea class="code" data-lang="bash">
+gcloud init                                  # sign in, choose your project and a default region
+gcloud config set project notes-dev-123456   # switch project later
+gcloud auth application-default login        # lets code on your laptop use your login (for local testing)
+
+# Turn on the services we'll use (each "API" is off until you enable it)
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com \
+  artifactregistry.googleapis.com secretmanager.googleapis.com sqladmin.googleapis.com
+</textarea>
+<div class="callout"><span class="label">No service account key files</span>Old tutorials download a JSON "service account key" and keep it in the project. Like AWS access keys, these never expire and leak easily. On your laptop, use <code>gcloud auth application-default login</code>. On Cloud Run, your code automatically uses the service's own service account. Google's client libraries find the right credentials by themselves in both places.</div>
+
+<h2>The services you'll actually use</h2>
+<table>
+<tr><th>You want to…</th><th>Google Cloud</th><th>AWS equivalent</th></tr>
+<tr><td>Run a container (API, Next.js, anything)</td><td><strong>Cloud Run</strong></td><td>ECS Fargate</td></tr>
+<tr><td>Run a function per event</td><td><strong>Cloud Run functions</strong> (formerly Cloud Functions)</td><td>Lambda</td></tr>
+<tr><td>Rent a virtual machine</td><td><strong>Compute Engine</strong></td><td>EC2</td></tr>
+<tr><td>Store files</td><td><strong>Cloud Storage</strong></td><td>S3</td></tr>
+<tr><td>A SQL database</td><td><strong>Cloud SQL</strong> (Postgres, MySQL)</td><td>RDS</td></tr>
+<tr><td>A document database</td><td><strong>Firestore</strong></td><td>DynamoDB</td></tr>
+<tr><td>Keep secrets</td><td><strong>Secret Manager</strong></td><td>Secrets Manager</td></tr>
+<tr><td>Store Docker images</td><td><strong>Artifact Registry</strong></td><td>ECR</td></tr>
+<tr><td>Build and CI</td><td><strong>Cloud Build</strong></td><td>CodeBuild</td></tr>
+<tr><td>Logs and monitoring</td><td><strong>Cloud Logging</strong>, <strong>Cloud Monitoring</strong></td><td>CloudWatch</td></tr>
+<tr><td>Queues and events</td><td><strong>Pub/Sub</strong>, <strong>Cloud Tasks</strong></td><td>SNS, SQS</td></tr>
+<tr><td>AI models</td><td><strong>Vertex AI</strong> (Gemini and others)</td><td>Bedrock</td></tr>
+</table>
+
+<h2>Step 2: deploy an API to Cloud Run</h2>
+<p>Cloud Run runs any container that listens for HTTP requests on the port in the <code>PORT</code> environment variable. That's exactly the production-ready API from the Render lesson, so there's nothing to change. Use the multi-stage Dockerfile from the Docker lesson, then deploy:</p>
+<textarea class="code" data-lang="bash">
+cd notes-api          # contains package.json, src/, Dockerfile
+
+gcloud run deploy notes-api \
+  --source . \
+  --region europe-west2 \
+  --allow-unauthenticated
+</textarea>
+<ol class="steps">
+<li><code>--source .</code> uploads your code; Cloud Build builds the container image (using your Dockerfile, or, without one, detecting Node.js and building it automatically) and stores it in Artifact Registry.</li>
+<li>Cloud Run starts the container and gives it an HTTPS address like <code>https://notes-api-abc123-nw.a.run.app</code>.</li>
+<li><code>--allow-unauthenticated</code> makes it a public API. Leave it off for internal services that only your other services may call.</li>
+</ol>
+<p>Each deploy creates a new <dfn>revision</dfn>. Cloud Run switches traffic once the new revision starts successfully, and you can send traffic back to an earlier revision from the console (or split traffic between two to try a change on 10% of users).</p>
+
+<h3>How Cloud Run scales</h3>
+<ul>
+<li><strong>Scale to zero</strong>: with no requests, no containers run, and you pay nothing for compute. The next request waits for a container to start (a cold start), usually a second or two for Node.</li>
+<li>Busy? It adds containers automatically. Each container handles many requests at once (80 by default), unlike Lambda's one per copy.</li>
+<li>Set <code>--min-instances 1</code> to keep one container warm (no cold starts, but you pay for it all the time), and <code>--max-instances</code> to cap costs.</li>
+</ul>
+
+<h2>Step 3: configuration and secrets</h2>
+<textarea class="code" data-lang="bash">
+# Plain settings
+gcloud run services update notes-api --region europe-west2 \
+  --set-env-vars FRONTEND_URL=https://notes.example.com,NODE_ENV=production
+
+# Secrets: store them in Secret Manager...
+printf "postgres://app:s3cret@/notes?host=/cloudsql/notes-dev-123456:europe-west2:notes-db" | \
+  gcloud secrets create database-url --data-file=-
+
+# ...let the service's identity read them...
+gcloud secrets add-iam-policy-binding database-url \
+  --member="serviceAccount:PROJECT_NUMBER-compute@developer.gserviceaccount.com" \
+  --role="roles/secretmanager.secretAccessor"
+
+# ...and expose them to the service as environment variables
+gcloud run services update notes-api --region europe-west2 \
+  --set-secrets DATABASE_URL=database-url:latest
+</textarea>
+<p>Your code doesn't change: it still reads <code>process.env.DATABASE_URL</code>, and your <code>env.ts</code> validation from the Render lesson still checks it at start-up. The secret is never in your code, your Git history, or the service's visible settings. (For a real project, create a dedicated service account for each service with only the roles it needs, and deploy with <code>--service-account</code>.)</p>
+
+<h2>Step 4: data</h2>
+<h3>Cloud SQL (Postgres)</h3>
+<p>Create a Postgres instance in the console (<em>SQL → Create instance</em>; choose a small machine type for practice, since instances are billed while they run), create a database and a user, then connect your Cloud Run service to it:</p>
+<textarea class="code" data-lang="bash">
+gcloud run services update notes-api --region europe-west2 \
+  --add-cloudsql-instances notes-dev-123456:europe-west2:notes-db
+</textarea>
+<p>Cloud Run then gives your container a secure connection to the database through a local socket (the <code>host=/cloudsql/...</code> part of the connection string above), with no public database address needed. Your ORM or <code>pg</code> code from the earlier lessons works unchanged. Alternatively, keep using a hosted Postgres like Supabase or Neon: Cloud Run can reach it over the internet like any other service.</p>
+
+<h3>Firestore from a server</h3>
+<p>In the Firebase lesson, the browser talked to Firestore, guarded by Security Rules. Server code uses the <strong>Admin SDK</strong> instead, which skips the rules (it's trusted, like Supabase's secret key), so only use it on the server:</p>
+<textarea class="code" data-lang="ts" data-file="src/firestore.ts">
+import { initializeApp } from "firebase-admin/app";
+import { getFirestore } from "firebase-admin/firestore";
+
+initializeApp();                // on Cloud Run, credentials and project are found automatically
+const db = getFirestore();
+
+export async function countNotes(userId: string): Promise<number> {
+  const snap = await db.collection("users").doc(userId).collection("notes").count().get();
+  return snap.data().count;
+}
+</textarea>
+
+<h3>Cloud Storage</h3>
+<textarea class="code" data-lang="bash">
+gcloud storage buckets create gs://notes-uploads-123456 --location europe-west2 --uniform-bucket-level-access
+gcloud storage cp ./logo.png gs://notes-uploads-123456/public/logo.png
+</textarea>
+<textarea class="code" data-lang="ts" data-file="src/uploads.ts">
+import { Storage } from "@google-cloud/storage";
+import { randomUUID } from "node:crypto";
+
+const bucket = new Storage().bucket(process.env.UPLOADS_BUCKET!);
+
+// Like S3 presigned URLs: the browser uploads directly, for 5 minutes, to one path
+export async function createUploadUrl(userId: string, contentType: string) {
+  const file = bucket.file(`uploads/${userId}/${randomUUID()}`);
+  const [url] = await file.getSignedUrl({
+    version: "v4",
+    action: "write",
+    expires: Date.now() + 5 * 60 * 1000,
+    contentType,
+  });
+  return { url, path: file.name };
+}
+</textarea>
+<p>(Signing URLs on Cloud Run needs one extra permission for the service account, "Service Account Token Creator" on itself; the error message tells you if it's missing.)</p>
+
+<h2>Step 5: continuous deployment</h2>
+<p>Two ways to deploy on every push:</p>
+<ul>
+<li><strong>From the console</strong>: on your Cloud Run service, choose <em>Set up continuous deployment</em>, connect your GitHub repository and branch, and Cloud Build deploys every push.</li>
+<li><strong>From GitHub Actions</strong>: use Google's official <code>google-github-actions/auth</code> action with <dfn>Workload Identity Federation</dfn> (GitHub proves who it is to Google, with no stored keys), then run the same <code>gcloud run deploy</code> command. This fits the CI pipeline from the CI/CD lesson.</li>
+</ul>
+
+<h2>Front ends and full-stack frameworks</h2>
+<ul>
+<li><strong>Static sites</strong>: Firebase Hosting (from the Firebase lesson) is Google's simplest option, with a global CDN.</li>
+<li><strong>Next.js</strong>: deploy it to Cloud Run as a container (set <code>output: "standalone"</code>), or use <strong>Firebase App Hosting</strong>, which builds and runs it on Cloud Run for you.</li>
+</ul>
+
+<h2>Cleaning up</h2>
+<textarea class="code" data-lang="bash">
+gcloud run services delete notes-api --region europe-west2
+gcloud sql instances delete notes-db           # Cloud SQL bills while it exists, even if idle
+gcloud storage rm --recursive gs://notes-uploads-123456
+
+# Or delete everything at once (projects can be restored for about 30 days):
+gcloud projects delete notes-dev-123456
+</textarea>
+
+<h2>AWS, Google Cloud or Azure?</h2>
+<table>
+<tr><th></th><th>AWS</th><th>Google Cloud</th><th>Azure</th></tr>
+<tr><td>Known for</td><td>The most services and the biggest market share</td><td>Developer-friendly serverless (Cloud Run), data and AI, Firebase</td><td>Microsoft-based companies, .NET, enterprise</td></tr>
+<tr><td>Easiest way to run a container</td><td>ECS Fargate</td><td>Cloud Run</td><td>Container Apps</td></tr>
+<tr><td>Infrastructure as code</td><td>CDK (TypeScript), CloudFormation</td><td>Terraform, Pulumi</td><td>Bicep, Terraform</td></tr>
+</table>
+<p>The concepts (regions, IAM and least privilege, containers, managed databases, object storage, budgets) are the same everywhere, so learning one makes the others much easier. Tools like <strong>Terraform</strong> and <strong>Pulumi</strong> (which also uses TypeScript) describe infrastructure on any of them.</p>
+
+<div class="callout mistake"><span class="label">Common mistakes</span><ul>
+<li><strong>No budget alert.</strong></li>
+<li><strong>Downloading service account keys</strong> instead of using your login locally and built-in identities in the cloud.</li>
+<li><strong>Secrets in <code>--set-env-vars</code></strong>: they're visible to anyone who can view the service. Use Secret Manager.</li>
+<li><strong>Forgetting a Cloud SQL instance</strong> after practising.</li>
+<li><strong>Doing slow work after sending the response</strong>: on Cloud Run, a container may be paused once requests finish. Use Cloud Tasks or Pub/Sub for background jobs.</li>
+</ul></div>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li>Everything lives in a project linked to a billing account; set a budget alert first.</li>
+<li><code>gcloud init</code>, enable the APIs you need, and use <code>gcloud auth application-default login</code> instead of key files.</li>
+<li><code>gcloud run deploy --source .</code> builds and runs your container with HTTPS, revisions and scaling to zero.</li>
+<li>Configuration with <code>--set-env-vars</code>; secrets with Secret Manager and <code>--set-secrets</code>.</li>
+<li>Cloud SQL via <code>--add-cloudsql-instances</code>; Firestore via the Admin SDK; files in Cloud Storage with signed URLs.</li>
+<li>Delete what you don't use, or delete the whole project.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2><ol>
+<li>Create a project, set a budget alert, and install and initialise <code>gcloud</code>.</li>
+<li>Deploy your production-ready API from the Render lesson to Cloud Run. Call its <code>/health</code> URL.</li>
+<li>Move one setting into Secret Manager and confirm the service still starts (and fails clearly if you remove it).</li>
+<li>Deploy a second revision with a visible change, then use the console to send all traffic back to the first.</li>
+<li>Set up continuous deployment from GitHub, push a change, and watch it deploy. Then delete the project.</li>
+</ol></section>
+
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>What does "scale to zero" mean, and what's the trade-off?</summary>When there are no requests, no containers run, so you pay nothing for compute. The trade-off is a cold start: the first request after a quiet period waits for a container to start.</details>
+<details><summary>How does code on Cloud Run get permission to read a secret or a bucket, without a key file?</summary>The service runs as a service account. You grant that service account IAM roles, and Google's client libraries automatically use its credentials.</details>
+<details><summary>What's the AWS equivalent of Cloud Run? Of Cloud Storage?</summary>Cloud Run ≈ ECS with Fargate (and, for single functions, Lambda); Cloud Storage ≈ S3.</details>
+</section>
+</article></main>
+<script src="assets/lessons.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

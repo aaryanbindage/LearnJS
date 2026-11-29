@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>More selectors</title>
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body data-slug="css-more-selectors">
+<main><article>
+<h1>More selectors: combinations &amp; states</h1>
+<p class="lede">Type, class and id selectors take you a long way. But sometimes you want "links inside the menu", "the first item in a list", or "a button while the mouse is over it". This lesson adds selectors for exactly those, one at a time, each with an example to play with.</p>
+
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Select elements inside other elements.</li>
+<li>Style elements when they're hovered, focused or checked.</li>
+<li>Pick elements by position: first, last, every other one.</li>
+<li>Select by attribute.</li>
+<li>Add decorations with <code>::before</code> and <code>::after</code>.</li>
+</ul><p class="time">About 35 minutes. Requires: Meet CSS.</p></section>
+
+<h2>Elements inside elements</h2>
+<p>Put a <strong>space</strong> between two selectors to mean "inside". <code>nav a</code> means "every <code>a</code> that's somewhere inside a <code>nav</code>":</p>
+<textarea class="code" data-lang="css" data-run data-height="140px" data-html='<nav><a href="#">Home</a> <a href="#">Menu</a> <a href="#">Contact</a></nav><p>A link in a paragraph: <a href="#">not in the nav</a>.</p>'>
+nav a {
+  color: white;
+  background-color: darkslateblue;
+  text-decoration: none;
+  padding: 4px 8px;
+}
+</textarea>
+<p>The link in the paragraph isn't affected, because it's not inside the <code>nav</code>. This is called a <dfn>descendant selector</dfn> (like family: children, grandchildren and so on are all descendants).</p>
+<p>It works with classes too: <code>.card h2</code> is "every <code>h2</code> inside an element with class <code>card</code>".</p>
+
+<h3>Only direct children: <code>&gt;</code></h3>
+<p><code>ul &gt; li</code> matches only <code>li</code>s that are <em>directly</em> inside the <code>ul</code>, not ones further down in a nested list:</p>
+<textarea class="code" data-lang="css" data-run data-height="170px" data-html='<ul class="menu"><li>Fruit<ul><li>Apples</li><li>Pears</li></ul></li><li>Vegetables</li></ul>'>
+.menu > li {
+  border: 2px solid green;
+  margin: 4px;
+}
+</textarea>
+<p>Only "Fruit" and "Vegetables" get their own border. ("Apples" and "Pears" are inside Fruit's border, because they're inside that <code>li</code>, but they don't have borders of their own.) Now replace <code>&gt;</code> with a space: every <code>li</code> at every level gets a border.</p>
+
+<h3>Next to each other: <code>+</code></h3>
+<p><code>h2 + p</code> matches a <code>p</code> that comes immediately after an <code>h2</code> (they're siblings: they share a parent). Handy for styling the first paragraph after a heading:</p>
+<textarea class="code" data-lang="css" data-run data-height="200px" data-html='<h2>A heading</h2><p>The paragraph right after the heading.</p><p>A later paragraph.</p><h2>Another heading</h2><p>Right after again.</p>'>
+h2 + p {
+  font-size: 20px;
+  color: dimgray;
+}
+</textarea>
+
+<h3>Both at once: no space</h3>
+<p>Writing two selectors with <em>no</em> space means "an element that matches both". <code>p.note</code> is "a <code>p</code> that has class <code>note</code>"; <code>.btn.primary</code> is "an element with both classes":</p>
+<textarea class="code" data-lang="css" data-run data-height="130px" data-html='<button class="btn">Normal</button> <button class="btn primary">Primary</button> <span class="primary">Not a button</span>'>
+.btn.primary {
+  background-color: royalblue;
+  color: white;
+}
+</textarea>
+<div class="callout mistake"><span class="label">Spaces matter</span><code>.card .title</code> (with a space) means "a <code>.title</code> inside a <code>.card</code>". <code>.card.title</code> (no space) means "one element with both classes". They look almost the same and do completely different things.</div>
+
+<h2>States: pseudo-classes</h2>
+<p>A <dfn>pseudo-class</dfn> starts with a colon and selects an element when it's in a certain state. Move your mouse over the buttons below, and click into the field:</p>
+<textarea class="code" data-lang="css" data-run data-height="140px" data-html='<button>Hover over me</button> <a href="#">and me</a><p><label>Click in here <input></label></p>'>
+button:hover {
+  background-color: gold;
+}
+
+a:hover {
+  color: crimson;
+}
+
+input:focus {
+  background-color: lightyellow;
+  outline: 3px solid orange;
+}
+</textarea>
+<table>
+<tr><th>Pseudo-class</th><th>Matches when</th></tr>
+<tr><td><code>:hover</code></td><td>The mouse is over it. (Phones have no hover, so never hide important things behind it.)</td></tr>
+<tr><td><code>:focus</code></td><td>It's selected for typing or keyboard use: you clicked in, or pressed <kbd>Tab</kbd> to it</td></tr>
+<tr><td><code>:focus-visible</code></td><td>Focused, and the browser thinks the user needs to see it (usually keyboard users). The best choice for focus outlines.</td></tr>
+<tr><td><code>:active</code></td><td>It's being pressed right now</td></tr>
+<tr><td><code>:checked</code></td><td>A checkbox or radio button is ticked</td></tr>
+<tr><td><code>:disabled</code></td><td>A form control has the <code>disabled</code> attribute</td></tr>
+<tr><td><code>:invalid</code>, <code>:valid</code></td><td>A form field breaks (or follows) its validation rules</td></tr>
+<tr><td><code>:visited</code></td><td>A link the user has already visited</td></tr>
+</table>
+<div class="callout warn"><span class="label">Never remove focus outlines without a replacement</span>The outline that appears when you <kbd>Tab</kbd> to a link or button is how keyboard users know where they are. Some sites write <code>:focus { outline: none; }</code> because they think it's ugly, which makes them impossible to use without a mouse. Style it if you like, using <code>:focus-visible</code>; don't delete it.</div>
+
+<h3>Position: first, last, every other</h3>
+<textarea class="code" data-lang="css" data-run data-height="220px" data-html='<ul><li>One</li><li>Two</li><li>Three</li><li>Four</li><li>Five</li><li>Six</li></ul>'>
+li:first-child { font-weight: bold; }
+li:last-child  { color: crimson; }
+li:nth-child(even) { background-color: #eee; }   /* try: odd, 3, 3n */
+</textarea>
+<p><code>:nth-child()</code> takes a number (<code>3</code> is the third), <code>odd</code> or <code>even</code>, or a pattern: <code>3n</code> is every third one. Zebra-striped table rows are a classic use.</p>
+
+<h3>"Not this one": <code>:not()</code></h3>
+<p><code>li:not(:last-child)</code> means "every <code>li</code> except the last". It's perfect for a line <em>between</em> items:</p>
+<textarea class="code" data-lang="css" data-run data-height="170px" data-html='<ul><li>Bread</li><li>Butter</li><li>Jam</li></ul>'>
+li:not(:last-child) {
+  border-bottom: 1px solid #ccc;
+}
+</textarea>
+
+<h2>Attribute selectors</h2>
+<p>Square brackets select elements by their attributes:</p>
+<textarea class="code" data-lang="css" data-run data-height="160px" data-html='<p><a href="https://example.com">An external link</a></p><p><a href="about.html">A link to my own page</a></p><p><input type="email" placeholder="email"> <input type="text" placeholder="text"></p>'>
+input[type="email"] {
+  border: 2px solid royalblue;
+}
+
+a[href^="https"] {          /* ^= means "starts with" */
+  color: darkgreen;
+}
+</textarea>
+
+<h2>Decorations: <code>::before</code> and <code>::after</code></h2>
+<p>A <dfn>pseudo-element</dfn> (two colons) styles a <em>part</em> of an element, or adds a decoration that isn't in the HTML. <code>::before</code> and <code>::after</code> add content at the start or end; they need a <code>content</code> property:</p>
+<textarea class="code" data-lang="css" data-run data-height="160px" data-html='<p><a href="https://example.com">An external link</a></p><p class="tip">Drink plenty of water.</p>'>
+a[href^="https"]::after {
+  content: " ↗";
+}
+
+.tip::before {
+  content: "Tip: ";
+  font-weight: bold;
+  color: darkorange;
+}
+</textarea>
+<p>Use them only for decoration: screen readers don't reliably read this content, and it can't be selected or copied. Other useful pseudo-elements are <code>::placeholder</code> (the grey hint text in a field), <code>::selection</code> (text the user has highlighted) and <code>::first-letter</code>.</p>
+
+<h2>Bonus: "contains" with <code>:has()</code></h2>
+<p>A newer pseudo-class, now in every modern browser: <code>.card:has(img)</code> selects a card <em>that contains</em> an image. For years, people wanted a way to style a parent based on what's inside it, and this is it:</p>
+<textarea class="code" data-lang="css" data-run data-height="230px" data-html='<div class="card">A card with no picture</div><div class="card"><img src="https://picsum.photos/id/1062/80/50" alt="A dog" width="80" height="50"> A card with a picture</div><label class="option"><input type="checkbox"> Tick me</label>'>
+.card { border: 2px solid #ccc; padding: 8px; margin: 8px 0; }
+
+.card:has(img) {
+  border-color: tomato;
+}
+
+.option:has(input:checked) {     /* the label, when its checkbox is ticked */
+  background-color: palegreen;
+}
+</textarea>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li><code>nav a</code>: inside (descendant). <code>ul &gt; li</code>: direct child. <code>h2 + p</code>: immediately after.</li>
+<li><code>.btn.primary</code> (no space): one element with both.</li>
+<li>Pseudo-classes: <code>:hover</code>, <code>:focus-visible</code>, <code>:checked</code>, <code>:first-child</code>, <code>:nth-child(even)</code>, <code>:not()</code>, <code>:has()</code>.</li>
+<li>Attributes: <code>input[type="email"]</code>, <code>a[href^="https"]</code>.</li>
+<li>Pseudo-elements: <code>::before</code>/<code>::after</code> (with <code>content</code>), <code>::placeholder</code>.</li>
+<li>Never remove focus outlines without a visible replacement.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2>
+<textarea class="code" data-lang="css" data-run data-height="260px" data-html='<nav class="menu"><a href="#">Home</a> <a href="#">Blog</a> <a href="https://example.com">Shop</a></nav><article><h2>Post title</h2><p>First paragraph.</p><p>Second paragraph.</p></article><table><tr><td>Row 1</td></tr><tr><td>Row 2</td></tr><tr><td>Row 3</td></tr><tr><td>Row 4</td></tr></table>'>
+/* Practice space */
+
+</textarea>
+<ol>
+<li>Make the menu links white on dark blue, with no underline, and turn them gold when hovered.</li>
+<li>Make only the first paragraph after the heading bigger.</li>
+<li>Stripe the table rows (every other row grey).</li>
+<li>Add " ↗" after the external link only.
+<details><summary>Show an answer</summary><textarea class="code" data-lang="css" data-run data-height="260px" data-html='<nav class="menu"><a href="#">Home</a> <a href="#">Blog</a> <a href="https://example.com">Shop</a></nav><article><h2>Post title</h2><p>First paragraph.</p><p>Second paragraph.</p></article><table><tr><td>Row 1</td></tr><tr><td>Row 2</td></tr><tr><td>Row 3</td></tr><tr><td>Row 4</td></tr></table>'>
+.menu a { color: white; background-color: darkblue; text-decoration: none; padding: 4px 8px; }
+.menu a:hover { color: gold; }
+h2 + p { font-size: 20px; }
+tr:nth-child(even) { background-color: #eee; }
+.menu a[href^="https"]::after { content: " ↗"; }
+</textarea></details></li>
+</ol></section>
+
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>What's the difference between <code>.card p</code> and <code>.card &gt; p</code>?</summary><code>.card p</code> matches paragraphs anywhere inside the card; <code>.card &gt; p</code> only paragraphs that are direct children of it.</details>
+<details><summary>Why use <code>:focus-visible</code> for focus styles?</summary>It shows the focus style when it's needed (usually for keyboard users) without showing it on every mouse click, so there's no excuse to remove it.</details>
+<details><summary>What does <code>li:not(:last-child)</code> select?</summary>Every list item except the last one in its list.</details>
+</section>
+</article></main>
+<script src="assets/lessons.js"></script>
+<script src="assets/course.js"></script>
+</body>
+</html>

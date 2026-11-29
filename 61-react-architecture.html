@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lesson 61 — Advanced State & Architecture</title>
+<title>Advanced State & Architecture</title>
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body data-slug="61-react-architecture">
 <main><article>
-<h1>Lesson 61 — Advanced state &amp; architecture</h1>
+<h1>Advanced state &amp; architecture</h1>
 <p class="lede">As apps grow, the hard problems are not components but <em>state</em>: where it lives, who owns it, how it stays consistent, and how it survives the network.</p>
 
 <h2>A taxonomy of state</h2>
@@ -59,7 +59,7 @@ function useToggleTodo() {
 </ul>
 
 <h2>State machines for complex UI</h2>
-<p>Wizards, drag interactions, media players, auth flows and multi-step async processes have <em>modes</em>. Encode them explicitly. Try this live reducer-based machine (you saw the idea in Lesson 50):</p>
+<p>Wizards, drag interactions, media players, auth flows and multi-step async processes have <em>modes</em>. Encode them explicitly. Try this live reducer-based machine (you saw the idea in “<a href="50-js-patterns.html">Design patterns in JavaScript</a>”):</p>
 <textarea class="code" data-lang="jsx" data-run>
 const machine = {
   idle:       { START: "recording" },

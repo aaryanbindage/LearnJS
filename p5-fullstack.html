@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Project 5 — Production Full-Stack App</title>
+<title>Production Full-Stack App</title>
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body data-slug="p5-fullstack">
 <main><article>
-<h1>Project 5 — A production full-stack application</h1>
+<h1>A production full-stack application</h1>
 <p class="lede">Build, test, secure and deploy a complete multi-user product with a database, authentication, real-time features and a polished front end. The goal is an app you'd be comfortable showing to an employer or giving to real users.</p>
 
 <h2>Pick a product</h2>
@@ -59,6 +59,8 @@
 <li><strong>Days 12–14</strong>: deployment, monitoring, documentation, demo recording, fixes from a peer review.</li>
 </ol>
 
+<div class="callout tip"><span class="label">Choosing your stack</span>Any of the back ends from this part works: your own Node API with Postgres or <a href="mongodb.html">MongoDB</a>, <a href="nextjs-data.html">Next.js</a> with Server Actions, or a backend-as-a-service like <a href="supabase.html">Supabase</a> or <a href="firebase.html">Firebase</a>. Deploy it with <a href="deploy-render.html">Render</a> (or Vercel or Firebase Hosting), and write it in TypeScript.</div>
+
 <h2>Starter commands</h2>
 <textarea class="code" data-lang="bash">
 npx create-next-app@latest taskboard --typescript --tailwind --app --src-dir
@@ -66,7 +68,7 @@ cd taskboard
 npm i @prisma/client zod argon2 pino
 npm i -D prisma vitest @playwright/test @testing-library/react
 npx prisma init
-docker compose up -d db          # a local Postgres (see Lesson 72 for the compose file)
+docker compose up -d db          # a local Postgres (see “CI/CD, Docker, cloud & edge deployment” for the compose file)
 </textarea>
 
 <section class="checkpoint"><h2>Self-review</h2>

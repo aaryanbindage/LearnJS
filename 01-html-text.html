@@ -3,82 +3,190 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lesson 1 — HTML Document Structure & Text</title>
+<title>Your first web page</title>
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body data-slug="01-html-text">
 <main><article>
-<h1>Lesson 1 — Document structure &amp; text</h1>
-<p class="lede">HTML describes the meaning of content. Learn the skeleton every page needs and the elements for text.</p>
+<h1>Your first web page: tags &amp; elements</h1>
+<p class="lede">Every web page you've ever visited is built from HTML. In this lesson you'll learn what HTML is, write your first headings and paragraphs, and understand the "skeleton" every page has. You don't need to know anything else yet: we'll go one small step at a time.</p>
 
-<h2>Elements</h2>
-<p>HTML is made of <strong>elements</strong>: <code>&lt;tag attribute="value"&gt;content&lt;/tag&gt;</code>. Some are <em>void</em> (no closing tag): <code>img</code>, <code>br</code>, <code>hr</code>, <code>input</code>, <code>meta</code>. Elements nest into a tree: the <strong>DOM</strong>.</p>
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Understand what HTML is for.</li>
+<li>Write tags and elements, and know the difference.</li>
+<li>Use headings and paragraphs.</li>
+<li>Add extra information to elements with attributes.</li>
+<li>Write the skeleton that every HTML page needs.</li>
+</ul><p class="time">About 35 minutes.</p></section>
 
-<h2>The skeleton</h2>
-<textarea class="code" data-lang="html" data-file="index.html">
-<!DOCTYPE html>               <!-- standards mode -->
-<html lang="en">              <!-- language: screen readers, translation -->
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tab title and search result title</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="main.js" defer></script>
-</head>
-<body>
-  <!-- everything visible goes here -->
-</body>
-</html>
+<h2>What is HTML?</h2>
+<p><dfn>HTML</dfn> stands for HyperText Markup Language. Don't worry about the name. What matters is its job: HTML tells the browser <strong>what each piece of your page is</strong>. This text is a heading. This text is a paragraph. This is a picture. This is a link.</p>
+<p>It doesn't decide what things <em>look</em> like (that's CSS, in Part 2), and it doesn't make things <em>happen</em> (that's JavaScript, in Part 3). It just describes the content and its structure.</p>
+<div class="callout analogy"><span class="label">Analogy</span>Imagine handing a document to a printer with notes in the margin: "this is the title", "this is a quote", "this is a list". HTML is those notes. The browser reads them and lays the page out accordingly.</div>
+
+<h2>Your first tag</h2>
+<p>Here's a live editor. The bottom half shows the result. Change the words between <code>&lt;h1&gt;</code> and <code>&lt;/h1&gt;</code>, and watch the result update as you type:</p>
+<textarea class="code" data-lang="html" data-run data-height="80px">
+<h1>Hello, world!</h1>
 </textarea>
-<div class="callout"><span class="label">Rule</span>Always add <code>defer</code> (or <code>type="module"</code>) to scripts so they run after the HTML is parsed.</div>
-
-<h2>Text elements</h2>
-<textarea class="code" data-lang="html" data-run>
-<h1>Main title (one per page)</h1>
-<h2>Section</h2>
-<h3>Subsection</h3>
-
-<p>A paragraph with <strong>important</strong>, <em>emphasized</em>,
-   <code>inline code</code>, <mark>highlighted</mark> text and a<br>line break.</p>
-
-<blockquote>A quote from someone wise.</blockquote>
-<pre><code>preformatted
-    code block</code></pre>
-<hr>
-<ul><li>Unordered</li><li>List</li></ul>
-<ol start="3"><li>Third</li><li>Fourth</li></ol>
-<dl><dt>Term</dt><dd>Definition</dd></dl>
-</textarea>
-<p>Try it: add a fourth heading level, nest a list inside a list item, and wrap a word in <code>&lt;mark&gt;</code>.</p>
-
-<h2>Key ideas</h2>
+<p>Let's look closely at that one line:</p>
 <ul>
-<li><strong>Semantics over looks.</strong> <code>&lt;strong&gt;</code> means "important"; <code>&lt;b&gt;</code> is just bold. Choose by meaning and style with CSS.</li>
-<li><strong>Block vs inline.</strong> Block elements (<code>p</code>, <code>div</code>, <code>h1</code>, <code>ul</code>) start new lines. Inline ones (<code>span</code>, <code>a</code>, <code>strong</code>) flow within text.</li>
-<li><strong>Generic containers</strong>: <code>div</code> (block) and <code>span</code> (inline). Use only when nothing semantic fits.</li>
-<li><strong>Attributes</strong>: <code>id</code> (unique), <code>class</code> (reusable), <code>lang</code>, <code>title</code>, <code>hidden</code>, <code>data-*</code> (custom data).</li>
-<li><strong>Entities</strong> show reserved characters: <code>&amp;lt; &amp;gt; &amp;amp; &amp;quot; &amp;copy;</code>.</li>
-<li>Whitespace collapses: many spaces and newlines render as one space. Comments: <code>&lt;!-- not shown --&gt;</code>.</li>
+<li><code>&lt;h1&gt;</code> is an <dfn>opening tag</dfn>. It says "a top-level heading starts here". Tags are written between angle brackets: <code>&lt;</code> and <code>&gt;</code>.</li>
+<li><code>Hello, world!</code> is the <dfn>content</dfn>: the text that's shown.</li>
+<li><code>&lt;/h1&gt;</code> is a <dfn>closing tag</dfn>. It's the same as the opening tag, with a slash <code>/</code> before the name. It says "the heading ends here".</li>
+</ul>
+<p>The opening tag, the content and the closing tag together make an <dfn>element</dfn>: here, an <code>h1</code> element.</p>
+<div class="callout tip"><span class="label">Typing angle brackets</span>On most keyboards, <code>&lt;</code> is <kbd>Shift</kbd> + <kbd>,</kbd> and <code>&gt;</code> is <kbd>Shift</kbd> + <kbd>.</kbd>. The slash <code>/</code> is usually next to them.</div>
+
+<h2>Headings and paragraphs</h2>
+<p>HTML has six levels of heading, from <code>&lt;h1&gt;</code> (the most important) down to <code>&lt;h6&gt;</code>. For ordinary text, use <code>&lt;p&gt;</code>, for "paragraph":</p>
+<textarea class="code" data-lang="html" data-run data-height="260px">
+<h1>My cat, Biscuit</h1>
+<p>Biscuit is a ginger cat who is four years old.</p>
+
+<h2>Things Biscuit likes</h2>
+<p>Sleeping in the sun, and boxes. Especially boxes.</p>
+
+<h2>Things Biscuit does not like</h2>
+<p>Baths. The vacuum cleaner. Mondays.</p>
+
+<h3>A note about Mondays</h3>
+<p>Nobody knows why.</p>
+</textarea>
+<p>Notice the browser makes headings big and bold, and puts space around each paragraph. Those are the browser's <em>default</em> styles; you'll replace them with your own designs in Part 2.</p>
+<p>Use headings like the outline of a document: one <code>&lt;h1&gt;</code> for the page's main title, <code>&lt;h2&gt;</code>s for its sections, <code>&lt;h3&gt;</code>s for sub-sections inside those. Don't skip levels, and don't pick a heading level because of its size. Search engines and screen readers (software that reads pages aloud for blind users) use headings to understand and navigate your page.</p>
+<div class="try"><span class="label">Try it</span><ol>
+<li>Change the example to be about yourself, or a pet, or a favourite place.</li>
+<li>Add another <code>&lt;h2&gt;</code> section with a paragraph under it.</li>
+<li>Delete a closing <code>&lt;/p&gt;</code> tag, and see what happens. (Usually not much: browsers are forgiving. But it's still a mistake, and can cause odd results later. Put it back.)</li>
+</ol></div>
+
+<h3>Spaces and new lines</h3>
+<p>Here's something that surprises everyone. Try this:</p>
+<textarea class="code" data-lang="html" data-run data-height="160px">
+<p>This     has     lots     of     spaces.</p>
+<p>This
+is
+on
+several
+lines.</p>
+</textarea>
+<p>The browser squashes any run of spaces and line breaks into a single space. That's useful: it means you can lay out your HTML neatly, with indents and blank lines, and it won't affect the page. To start a new paragraph, use a new <code>&lt;p&gt;</code>. (For the rare times you need a line break inside a paragraph, like in an address or a poem, there's <code>&lt;br&gt;</code>, coming in the next lesson.)</p>
+
+<h2>Nesting: elements inside elements</h2>
+<p>Elements can contain other elements. To make a word stand out as important, wrap it in <code>&lt;strong&gt;</code>. To emphasise a word (the way you'd stress it when speaking), use <code>&lt;em&gt;</code>:</p>
+<textarea class="code" data-lang="html" data-run data-height="110px">
+<p>Biscuit is <strong>not allowed</strong> on the kitchen table.</p>
+<p>He goes on it <em>anyway</em>.</p>
+</textarea>
+<p>The <code>&lt;strong&gt;</code> element is <dfn>nested</dfn> inside the <code>&lt;p&gt;</code> element. When you nest, the inner element must close before the outer one does, like boxes inside boxes:</p>
+<textarea class="code" data-lang="html">
+<!-- ✔ Correct: strong opens and closes inside p -->
+<p>This is <strong>important</strong>.</p>
+
+<!-- ✖ Wrong: the tags overlap -->
+<p>This is <strong>important.</p></strong>
+</textarea>
+<p>We call the outer element the <dfn>parent</dfn> and the inner one its <dfn>child</dfn>. You'll hear those words a lot.</p>
+<p>See the lines starting <code>&lt;!--</code> and ending <code>--&gt;</code>? Those are <dfn>comments</dfn>: notes for people reading the code. The browser ignores them completely.</p>
+
+<h2>Attributes: extra information</h2>
+<p>Some elements need more information than just their content. A link, for example, needs to know where it goes. That extra information goes in <dfn>attributes</dfn>, inside the opening tag:</p>
+<textarea class="code" data-lang="html" data-run data-height="90px">
+<p>Read more on <a href="https://developer.mozilla.org">MDN Web Docs</a>.</p>
+</textarea>
+<ul>
+<li><code>a</code> is the link element (it stands for "anchor"). You'll learn all about links next lesson.</li>
+<li><code>href="https://developer.mozilla.org"</code> is an attribute. It has a <dfn>name</dfn> (<code>href</code>), an equals sign, and a <dfn>value</dfn> in quotes (the web address).</li>
+<li>An element can have several attributes, separated by spaces: <code>&lt;a href="..." title="..."&gt;</code>.</li>
 </ul>
 
-<h2>The browser fixes your mistakes</h2>
-<p>Delete a closing tag below and open the Elements panel in DevTools on your own copy. The browser silently repairs invalid HTML, which hides bugs, so validate at <em>validator.w3.org</em>.</p>
-<textarea class="code" data-lang="html" data-run>
-<p>First paragraph
-<p>Second paragraph (no closing tags above!)
-<ul><li>One<li>Two</ul>
+<h3>Empty elements</h3>
+<p>A few elements have no content, so they have no closing tag. The most common is <code>&lt;img&gt;</code>, which shows an image. Everything it needs is in its attributes:</p>
+<textarea class="code" data-lang="html" data-run data-height="190px">
+<img src="https://picsum.photos/id/40/300/160" alt="A grey cat looking up at the camera">
 </textarea>
+<p><code>src</code> ("source") is the image's address. <code>alt</code> ("alternative text") describes it for people who can't see it. You'll learn images properly in a later lesson.</p>
 
-<section class="exercises"><h2>Exercises</h2><ol>
-<li>Write an "About me" page: one <code>h1</code>, three <code>h2</code> sections, a paragraph in each, a hobbies list and a quote.</li>
-<li>Show the literal text <code>&lt;p&gt;Hello&lt;/p&gt;</code> on the page using entities.</li>
-<li>Add <code>data-mood="happy"</code> to a paragraph, then in the Console (element selected in Elements) run <code>$0.dataset.mood</code>.</li>
-<li>Validate your page and fix every error.</li>
+<h2>The page skeleton</h2>
+<p>So far we've written fragments. A real HTML <em>file</em> needs a little structure around your content. Every page you make will start like this:</p>
+<textarea class="code" data-lang="html" data-run data-height="330px">
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Biscuit the cat</title>
+  </head>
+  <body>
+    <h1>My cat, Biscuit</h1>
+    <p>Biscuit is a ginger cat who is four years old.</p>
+  </body>
+</html>
+</textarea>
+<p>Line by line:</p>
+<ol class="steps">
+<li><code>&lt;!DOCTYPE html&gt;</code> tells the browser "this is a modern HTML page". Always the first line. (It's not really an element; just copy it.)</li>
+<li><code>&lt;html lang="en"&gt;</code> wraps everything. <code>lang="en"</code> says the page is in English, which helps screen readers pronounce words properly and helps translation tools.</li>
+<li><code>&lt;head&gt;</code> holds information <em>about</em> the page, which isn't shown in the page itself:
+  <ul>
+  <li><code>&lt;meta charset="UTF-8"&gt;</code>: the text encoding. It makes letters like é, ñ and emoji display correctly. Always include it.</li>
+  <li><code>&lt;meta name="viewport" ...&gt;</code>: makes the page fit phone screens properly. Always include it.</li>
+  <li><code>&lt;title&gt;</code>: the text in the browser tab, in bookmarks, and in search results.</li>
+  </ul></li>
+<li><code>&lt;body&gt;</code> holds everything that's actually shown on the page.</li>
+</ol>
+<p>Notice the indentation: elements inside other elements are pushed in by two spaces. Browsers don't care, but it makes the structure easy to see. Your editor can do it for you (formatting with Prettier, from the Start here lesson).</p>
+<div class="callout tip"><span class="label">Shortcut</span>In VS Code and Zed, typing <code>!</code> in an empty <code>.html</code> file and pressing <kbd>Tab</kbd> (or <kbd>Enter</kbd>) writes the whole skeleton for you. In Zed, this needs the Emmet extension. It's good to type it out by hand a few times first, though, so you know what every line does.</div>
+
+<h2>The browser is forgiving (but don't rely on it)</h2>
+<p>If you make a mistake in HTML, the browser doesn't show an error. It guesses what you meant, and usually guesses well. That's kind, but it means mistakes can hide. Two habits help:</p>
+<ul>
+<li><strong>Look at the page in DevTools</strong> (<kbd>F12</kbd> → Elements, from the Start here lesson) to see how the browser understood your HTML.</li>
+<li><strong>Use the W3C validator</strong> at <code>validator.w3.org</code>: paste your HTML and it lists every mistake.</li>
+</ul>
+
+<div class="callout mistake"><span class="label">Common mistakes</span><ul>
+<li><strong>Forgetting the closing tag</strong>, or its slash: <code>&lt;p&gt;Hello&lt;p&gt;</code> instead of <code>&lt;p&gt;Hello&lt;/p&gt;</code>.</li>
+<li><strong>Overlapping tags</strong> instead of nesting them.</li>
+<li><strong>Missing quotes</strong> around attribute values, or curly quotes (“ ”) pasted from a word processor. Use straight quotes: <code>"</code>.</li>
+<li><strong>Choosing a heading for its size</strong>: pick the level that fits the outline, and change the size later with CSS.</li>
+<li><strong>Putting visible content in <code>&lt;head&gt;</code></strong>: it belongs in <code>&lt;body&gt;</code>.</li>
+</ul></div>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li>HTML describes what each part of a page <em>is</em>.</li>
+<li>An element = opening tag + content + closing tag: <code>&lt;p&gt;Hi&lt;/p&gt;</code>. Some elements (like <code>&lt;img&gt;</code>) have no content or closing tag.</li>
+<li>Headings <code>&lt;h1&gt;</code>–<code>&lt;h6&gt;</code> form an outline; <code>&lt;p&gt;</code> for paragraphs; <code>&lt;strong&gt;</code> and <code>&lt;em&gt;</code> for importance and emphasis.</li>
+<li>Elements nest like boxes: close the inner one first.</li>
+<li>Attributes add information: <code>name="value"</code> inside the opening tag.</li>
+<li>Every page: <code>&lt;!DOCTYPE html&gt;</code>, <code>&lt;html lang&gt;</code>, <code>&lt;head&gt;</code> (charset, viewport, title), <code>&lt;body&gt;</code>.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2>
+<textarea class="code" data-lang="html" data-run data-height="200px">
+<!-- Practice space: try each exercise here -->
+
+</textarea>
+<ol>
+<li>Write a page about your favourite food, with an <code>&lt;h1&gt;</code>, two <code>&lt;h2&gt;</code> sections ("Why I love it", "How to make it") and a paragraph in each.</li>
+<li>In one of your paragraphs, mark one phrase as important and another as emphasised.
+<details><summary>Show an example</summary><textarea class="code" data-lang="html" data-run data-height="120px">
+<h1>Pancakes</h1>
+<h2>Why I love it</h2>
+<p>They are quick, cheap and <em>very</em> easy to share.</p>
+<h2>How to make it</h2>
+<p>Mix flour, eggs and milk. <strong>Let the batter rest</strong> for ten minutes.</p>
+</textarea></details></li>
+<li>Find the three mistakes in this HTML: <code>&lt;h1&gt;Welcome&lt;h1&gt; &lt;p&gt;This is &lt;em&gt;great.&lt;/p&gt;&lt;/em&gt; &lt;p&gt;Bye&lt;/p</code>
+<details><summary>Show answer</summary>The <code>h1</code>'s closing tag is missing its slash (<code>&lt;/h1&gt;</code>); <code>em</code> and <code>p</code> overlap (close <code>&lt;/em&gt;</code> before <code>&lt;/p&gt;</code>); and the last closing tag is missing its <code>&gt;</code>.</details></li>
+<li>On your computer, create <code>index.html</code> in your <code>webcourse</code> folder (from the Start here lesson) with the full skeleton and your food page in the body. Open it in the browser, and check the tab shows your title.</li>
 </ol></section>
 
-<section class="checkpoint"><h2>Checkpoint</h2>
-<details><summary>Why only one h1, and why the lang attribute?</summary>One h1 gives the page a single clear topic for outlines, screen readers and search. <code>lang</code> lets screen readers choose pronunciation and lets browsers offer translation and spell-check.</details>
-<details><summary>When <code>&lt;em&gt;</code> vs <code>&lt;i&gt;</code>?</summary><code>em</code> = stress emphasis (changes meaning); <code>i</code> = alternate voice (a ship name, a foreign phrase) with no added emphasis.</details>
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>What's the difference between a tag and an element?</summary>A tag is the bit in angle brackets, like <code>&lt;p&gt;</code> or <code>&lt;/p&gt;</code>. An element is the whole thing: opening tag, content and closing tag together.</details>
+<details><summary>What goes in <code>&lt;head&gt;</code>, and what goes in <code>&lt;body&gt;</code>?</summary>Information about the page (title, character set, viewport) goes in <code>&lt;head&gt;</code>. Everything visible goes in <code>&lt;body&gt;</code>.</details>
+<details><summary>Why shouldn't you use <code>&lt;h4&gt;</code> just because you want smaller text?</summary>Heading levels describe the structure of the page, which search engines and screen readers rely on. Size is a matter of style, which CSS controls.</details>
 </section>
 </article></main>
 <script src="assets/lessons.js"></script>

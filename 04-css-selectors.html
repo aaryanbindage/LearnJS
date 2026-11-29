@@ -3,117 +3,229 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lesson 4 — CSS Selectors, Cascade & Specificity</title>
+<title>Meet CSS</title>
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body data-slug="04-css-selectors">
 <main><article>
-<h1>Lesson 4 — Selectors, cascade &amp; specificity</h1>
-<p class="lede">CSS is a set of rules: pick elements with a selector, then set properties. Most CSS bugs are really "which rule wins?" bugs, so learn the cascade early.</p>
+<h1>Meet CSS: rules, selectors &amp; colours</h1>
+<p class="lede">HTML says what things <em>are</em>. CSS says what they <em>look like</em>: colours, fonts, spacing, layout, even animation. In this lesson you'll write your first CSS rules, learn how to point them at the elements you want, use colours, and connect a stylesheet to your pages.</p>
 
-<h2>Adding CSS</h2>
-<textarea class="code" data-lang="html">
-<link rel="stylesheet" href="styles.css">   <!-- best: cacheable, reusable -->
-<style> p { color: teal; } </style>          <!-- fine for demos -->
-<p style="color: red">inline</p>             <!-- avoid: very high priority, hard to override -->
+<section class="goals"><h2>In this lesson you will</h2><ul>
+<li>Understand what a CSS rule is made of.</li>
+<li>Select elements by type, by class and by id.</li>
+<li>Write colours in names, hex, RGB and HSL.</li>
+<li>Change text colour, background, size and alignment.</li>
+<li>Link a stylesheet file to your HTML, and inspect styles in DevTools.</li>
+</ul><p class="time">About 40 minutes.</p></section>
+
+<h2>Your first CSS rule</h2>
+<p>In the editors in this part, the top half is <strong>CSS</strong>, and the result shows a small piece of HTML with your CSS applied. (The HTML is fixed, so you can focus on the CSS.) Change <code>crimson</code> to <code>teal</code>, or <code>purple</code>:</p>
+<textarea class="code" data-lang="css" data-run data-height="120px" data-html='<h1>Hello, CSS!</h1><p>This paragraph has its own rule below.</p>'>
+h1 {
+  color: crimson;
+}
 </textarea>
-<p>A rule looks like <code>selector { property: value; }</code>.</p>
-
-<h2>Selectors you must know</h2>
-<textarea class="code" data-lang="css">
-p { }                    /* type */
-.card { }                /* class */
-#hero { }                /* id (avoid for styling) */
-* { }                    /* universal */
-a[href^="https"] { }     /* attribute: starts with (also $= *= ~=) */
-input[type="email"] { }
-
-.card p { }              /* descendant */
-.card > p { }            /* direct child */
-h2 + p { }               /* adjacent sibling */
-h2 ~ p { }               /* any later sibling */
-h1, h2, h3 { }           /* group */
-.btn.primary { }         /* both classes on one element */
-</textarea>
-
-<h2>Live: play with selectors</h2>
-<textarea class="code" data-lang="html" data-run>
-<style>
-  body { font-family: system-ui; }
-  li:nth-child(odd) { background: #eee; }
-  li:hover { background: gold; }
-  a[href^="http"]::after { content: " ↗"; }
-  .card:has(img) { border-color: tomato; }
-  .card { border: 2px solid #ccc; padding: .5rem 1rem; margin: .5rem 0; max-width: 20rem; }
-  input:invalid { outline: 2px solid crimson; }
-</style>
-<ul><li>One</li><li>Two</li><li>Three</li><li>Four</li></ul>
-<p><a href="https://example.com">External</a> · <a href="local.html">Local</a></p>
-<div class="card">Card with no image</div>
-<div class="card"><img alt="" width="20" height="20" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="> Card with image</div>
-<input type="email" value="not-an-email">
-</textarea>
-
-<h2>Pseudo-classes and pseudo-elements</h2>
-<p><strong>Pseudo-classes</strong> select by state or position: <code>:hover :focus :focus-visible :active :checked :disabled :invalid :first-child :last-child :nth-child(2n+1) :not() :is() :where() :has()</code>.</p>
-<p><strong>Pseudo-elements</strong> create or target a part of an element: <code>::before ::after ::first-line ::first-letter ::placeholder ::selection</code>.</p>
-
-<h2>The cascade: how conflicts resolve</h2>
-<p>When several rules set the same property on one element, the browser decides in this order:</p>
-<ol>
-<li><strong>Origin &amp; importance</strong>: <code>!important</code> beats normal (avoid it).</li>
-<li><strong>Cascade layers</strong> (<code>@layer</code>): later layers beat earlier ones for normal rules.</li>
-<li><strong>Specificity</strong>: more specific selector wins.</li>
-<li><strong>Source order</strong>: last rule wins.</li>
-</ol>
-<h3>Specificity score (ids – classes – types)</h3>
-<table>
-<tr><th>Selector</th><th>Score</th></tr>
-<tr><td><code>p</code></td><td>0-0-1</td></tr>
-<tr><td><code>.card</code></td><td>0-1-0</td></tr>
-<tr><td><code>#hero</code></td><td>1-0-0</td></tr>
-<tr><td><code>.card p:hover</code></td><td>0-2-1</td></tr>
-<tr><td>inline style</td><td>beats any selector</td></tr>
-</table>
-<p>Compare left to right: one id beats any number of classes. <code>:is()</code>, <code>:not()</code> and <code>:has()</code> take their most specific argument; <code>:where()</code> always counts as zero, which is why libraries love it.</p>
-<p>Which color wins here? Predict first, then edit to check.</p>
-<textarea class="code" data-lang="html" data-run>
-<style>
-  p { color: gray; }
-  .note p { color: blue; }
-  .note .warn { color: orange; }
-  #box .warn { color: red; }
-  p.warn { color: green; }
-</style>
-<div class="note" id="box"><p class="warn">What color am I?</p></div>
-</textarea>
-
-<h2>Inheritance</h2>
-<p>Text properties (<code>color</code>, <code>font-*</code>, <code>line-height</code>) inherit from the parent. Box properties (<code>border</code>, <code>margin</code>, <code>padding</code>) do not. Force behavior with <code>inherit</code>, <code>initial</code>, <code>unset</code>, <code>revert</code>.</p>
-
-<h2>Good habits</h2>
-<textarea class="code" data-lang="css" data-file="reset.css">
-*, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; }
-img, video { max-width: 100%; display: block; }
-</textarea>
+<p>That's a <dfn>rule</dfn>. It has two parts:</p>
 <ul>
-<li>Style with <strong>classes</strong>; keep specificity low and flat.</li>
-<li>Name by purpose (<code>.card-title</code>), not looks (<code>.red-text</code>). BEM (<code>.card__title--large</code>) is optional.</li>
-<li>Avoid <code>!important</code> and avoid ids for styling.</li>
+<li>The <dfn>selector</dfn>, <code>h1</code>, says <em>which</em> elements to style: here, every <code>&lt;h1&gt;</code>.</li>
+<li>Inside the curly braces <code>{ }</code> are <dfn>declarations</dfn>. Each one is a <dfn>property</dfn> (what to change: <code>color</code>), a colon, a <dfn>value</dfn> (what to change it to: <code>crimson</code>), and a semicolon.</li>
 </ul>
+<textarea class="code" data-lang="css" data-file="The anatomy of a rule">
+selector {
+  property: value;
+  another-property: value;
+}
+</textarea>
+<p>A rule can have as many declarations as you like. Let's style the paragraph too:</p>
+<textarea class="code" data-lang="css" data-run data-height="140px" data-html='<h1>Hello, CSS!</h1><p>This paragraph has its own rule below.</p>'>
+h1 {
+  color: crimson;
+  text-align: center;
+}
 
-<section class="exercises"><h2>Exercises</h2><ol>
-<li>Without running it, find the winner among <code>#a .b p</code>, <code>.b .c .d p</code> and <code>div p.x.y</code>. Then verify in DevTools (struck-out rules in the Styles pane).</li>
-<li>Zebra-stripe a table with <code>:nth-child</code> and highlight rows on hover.</li>
-<li>Add an arrow to external links with <code>a[href^="http"]::after</code>.</li>
-<li>Use <code>:has()</code> to color a label red when its sibling input is <code>:invalid</code>.</li>
-<li>Create a specificity conflict, then resolve it without <code>!important</code>.</li>
+p {
+  color: dimgray;
+  font-size: 20px;
+  background-color: lightyellow;
+}
+</textarea>
+<div class="try"><span class="label">Try it</span><ol>
+<li>Change <code>text-align: center</code> to <code>right</code>.</li>
+<li>Change the paragraph's <code>font-size</code> to <code>32px</code>.</li>
+<li>Delete a semicolon, and see what happens. (The next declaration stops working: CSS skips anything it can't understand, without telling you. Put it back.)</li>
+</ol></div>
+<div class="callout"><span class="label">American spelling</span>CSS uses American English: <code>color</code>, not "colour", and <code>center</code>, not "centre". Misspell a property and it's silently ignored, which is one of the most common beginner bugs. Your editor's autocomplete helps.</div>
+
+<h2>Selecting elements</h2>
+<p>Styling every paragraph the same is a start, but usually you want to style <em>some</em> elements. There are three basic kinds of selector.</p>
+
+<h3>Type selectors: every element of a kind</h3>
+<p><code>p</code>, <code>h1</code>, <code>a</code>, <code>li</code>... A type selector matches every element with that tag name. Good for setting defaults for the whole page.</p>
+
+<h3>Class selectors: the ones you label</h3>
+<p>Remember the <code>class</code> attribute from the page structure lesson? A class selector starts with a dot, and matches every element with that class:</p>
+<textarea class="code" data-lang="css" data-run data-height="170px" data-html='<p>An ordinary paragraph.</p><p class="note">A paragraph with class="note".</p><p>Another ordinary one.</p><p class="note">Another note.</p>'>
+.note {
+  background-color: lightblue;
+  color: navy;
+}
+</textarea>
+<p>The HTML for the second paragraph is <code>&lt;p class="note"&gt;</code>; the CSS is <code>.note</code>, with the dot. Classes are the selector you'll use most, because you choose exactly which elements get them, and you can reuse them anywhere.</p>
+<p>An element can have several classes, separated by spaces, and get the styles of all of them:</p>
+<textarea class="code" data-lang="css" data-run data-height="160px" data-html='<p class="note">A note.</p><p class="note big">A note that is also big.</p><p class="big">Just big.</p>'>
+.note {
+  background-color: lightblue;
+}
+
+.big {
+  font-size: 28px;
+}
+</textarea>
+
+<h3>Id selectors: one unique element</h3>
+<p>An id selector starts with <code>#</code> and matches the one element with that <code>id</code>:</p>
+<textarea class="code" data-lang="css" data-run data-height="100px" data-html='<p>A paragraph.</p><p id="special">The paragraph with id="special".</p>'>
+#special {
+  color: white;
+  background-color: rebeccapurple;
+}
+</textarea>
+<p>Ids work, but most developers avoid them for styling: they can only be used once, and (as you'll see in the next lesson) they're so "strong" that they're hard to override. Use classes for styling, and keep ids for links to a spot on a page and for JavaScript.</p>
+
+<h3>Grouping</h3>
+<p>To give several selectors the same styles, separate them with commas:</p>
+<textarea class="code" data-lang="css" data-run data-height="160px" data-html='<h1>Heading 1</h1><h2>Heading 2</h2><h3>Heading 3</h3><p>A paragraph.</p>'>
+h1, h2, h3 {
+  color: darkgreen;
+  font-family: Georgia, serif;
+}
+</textarea>
+
+<h2>Comments</h2>
+<p>CSS comments go between <code>/*</code> and <code>*/</code>. Use them to explain anything that isn't obvious, or to switch a line off while experimenting:</p>
+<textarea class="code" data-lang="css" data-run data-height="80px" data-html='<p>Try removing the comment markers.</p>'>
+p {
+  color: purple;
+  /* background-color: pink; */
+}
+</textarea>
+
+<h2>Colours</h2>
+<p>There are several ways to write a colour. They all do the same job; you'll see each of them in real code.</p>
+<textarea class="code" data-lang="css" data-run data-height="250px" data-html='<p class="a">A named colour</p><p class="b">Hex</p><p class="c">RGB</p><p class="d">HSL</p><p class="e">See-through</p>'>
+p { padding: 6px; color: white; }
+
+.a { background-color: tomato; }               /* one of about 140 names */
+.b { background-color: #1e90ff; }              /* hex: red, green, blue in pairs */
+.c { background-color: rgb(46 160 67); }       /* red, green, blue: 0 to 255 each */
+.d { background-color: hsl(280 60% 50%); }     /* hue, saturation, lightness */
+.e { background-color: rgb(0 0 0 / 0.5); }     /* the "/ 0.5" makes it 50% see-through */
+</textarea>
+<table>
+<tr><th>Format</th><th>How it works</th></tr>
+<tr><td><strong>Names</strong></td><td><code>red</code>, <code>tomato</code>, <code>navy</code>, <code>rebeccapurple</code>... Easy, but limited.</td></tr>
+<tr><td><strong>Hex</strong>: <code>#1e90ff</code></td><td>Three pairs of hexadecimal digits (0–9, then a–f) for red, green and blue, from <code>00</code> (none) to <code>ff</code> (full). <code>#000000</code> is black, <code>#ffffff</code> white. Design tools usually give colours in hex.</td></tr>
+<tr><td><strong>RGB</strong>: <code>rgb(30 144 255)</code></td><td>The same thing in ordinary numbers, 0 to 255. Mixing light: all three at 255 gives white.</td></tr>
+<tr><td><strong>HSL</strong>: <code>hsl(210 100% 56%)</code></td><td><strong>H</strong>ue (an angle around the colour wheel: 0 red, 120 green, 240 blue), <strong>S</strong>aturation (0% grey to 100% vivid), <strong>L</strong>ightness (0% black to 100% white). The easiest to adjust by hand: for a darker shade of the same colour, lower the lightness.</td></tr>
+</table>
+<p>In VS Code and Zed, colours in CSS files show a small swatch, and clicking it (in VS Code) opens a colour picker. In DevTools, you can click any colour to pick a new one.</p>
+<div class="callout tip"><span class="label">Readable colours</span>Text must stand out clearly from its background (designers call this <dfn>contrast</dfn>). Light grey text on white looks elegant and is hard for many people to read. DevTools' colour picker shows a contrast ratio: aim for at least 4.5 for normal text.</div>
+
+<h2>A few useful properties</h2>
+<p>You've already used several. Here are the ones for this lesson; each later lesson adds more.</p>
+<table>
+<tr><th>Property</th><th>Example values</th></tr>
+<tr><td><code>color</code></td><td>The text colour: <code>navy</code>, <code>#333</code></td></tr>
+<tr><td><code>background-color</code></td><td>The background colour</td></tr>
+<tr><td><code>font-size</code></td><td><code>20px</code> (you'll learn better units soon)</td></tr>
+<tr><td><code>font-family</code></td><td><code>Georgia, serif</code>; <code>system-ui, sans-serif</code></td></tr>
+<tr><td><code>font-weight</code></td><td><code>bold</code>, <code>normal</code>, or <code>400</code>, <code>700</code></td></tr>
+<tr><td><code>text-align</code></td><td><code>left</code>, <code>center</code>, <code>right</code></td></tr>
+<tr><td><code>text-decoration</code></td><td><code>underline</code>, <code>none</code> (e.g. to remove link underlines)</td></tr>
+</table>
+
+<h2>Adding CSS to a real page</h2>
+<p>On your own computer, CSS normally lives in its own file, usually called <code>styles.css</code>, which every page links to in its <code>&lt;head&gt;</code>:</p>
+<textarea class="code" data-lang="html" data-file="index.html">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Biscuit's Bakery</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+</textarea>
+<textarea class="code" data-lang="css" data-file="styles.css">
+body {
+  font-family: system-ui, sans-serif;
+  color: #222;
+  background-color: #fffaf0;
+}
+</textarea>
+<p>The <code>href</code> is a path, exactly like a link's: <code>styles.css</code> if it's in the same folder. One file can style your whole site, so changing a colour in one place changes it everywhere.</p>
+<p>There are two other ways, which you'll see in examples but should use rarely:</p>
+<textarea class="code" data-lang="html">
+<!-- A <style> element in the head: fine for a single-page demo -->
+<style>
+  p { color: teal; }
+</style>
+
+<!-- The style attribute on one element: hard to maintain; avoid -->
+<p style="color: teal">...</p>
+</textarea>
+
+<h2>Inspecting styles in DevTools</h2>
+<p>DevTools is the best way to understand and debug CSS. On any page (including yours), right-click an element and choose <strong>Inspect</strong>:</p>
+<ol class="steps">
+<li>The <strong>Elements</strong> panel highlights the element's HTML.</li>
+<li>The <strong>Styles</strong> pane beside it shows every CSS rule that applies to it, and which file and line it came from.</li>
+<li>Click a value to change it, or a checkbox to switch a declaration off, and see the result instantly. (Changes are temporary: copy what works into your file.)</li>
+<li>Crossed-out declarations were overridden by another rule. A warning triangle means the browser didn't understand it: often a typo.</li>
+</ol>
+
+<div class="callout mistake"><span class="label">Common mistakes</span><ul>
+<li><strong>Missing the dot</strong> on a class selector: <code>note { }</code> looks for a <code>&lt;note&gt;</code> element.</li>
+<li><strong>Adding the dot in HTML</strong>: it's <code>class="note"</code>, not <code>class=".note"</code>.</li>
+<li><strong>Missing semicolons or braces</strong>.</li>
+<li><strong>British spellings</strong>: <code>colour</code>, <code>centre</code>.</li>
+<li><strong>Spaces in values that need none</strong>: <code>20 px</code> must be <code>20px</code>.</li>
+<li><strong>A wrong path</strong> in <code>&lt;link href&gt;</code>: nothing is styled. Check DevTools' Network tab.</li>
+</ul></div>
+
+<section class="recap"><h2>Recap</h2><ul>
+<li>A rule = selector + <code>{ property: value; }</code>.</li>
+<li>Selectors: <code>p</code> (type), <code>.note</code> (class, the one you'll use most), <code>#special</code> (id, avoid for styling); group with commas.</li>
+<li>Colours: names, hex, <code>rgb()</code>, <code>hsl()</code>; add <code>/ 0.5</code> for transparency. Keep text readable.</li>
+<li>Comments: <code>/* ... */</code>.</li>
+<li>Put CSS in <code>styles.css</code> and link it with <code>&lt;link rel="stylesheet" href="styles.css"&gt;</code>.</li>
+<li>Right-click → Inspect to see and experiment with styles.</li>
+</ul></section>
+
+<section class="exercises"><h2>Practice</h2>
+<textarea class="code" data-lang="css" data-run data-height="240px" data-html='<h1>Practice page</h1><p>A normal paragraph.</p><p class="warning">A warning paragraph.</p><ul><li>One</li><li class="done">Two</li><li>Three</li></ul><a href="#">A link</a>'>
+/* Practice space: the HTML has an h1, two paragraphs (one with class="warning"),
+   a list (one item with class="done") and a link. */
+
+</textarea>
+<ol>
+<li>Make the heading dark blue and centred, and all paragraphs dark grey.</li>
+<li>Make the <code>.warning</code> paragraph dark red on a pale pink background.</li>
+<li>Give the <code>.done</code> list item a line through it (<code>text-decoration: line-through</code>) and a grey colour.
+<details><summary>Show an answer for 1–3</summary><textarea class="code" data-lang="css" data-run data-height="200px" data-html='<h1>Practice page</h1><p>A normal paragraph.</p><p class="warning">A warning paragraph.</p><ul><li>One</li><li class="done">Two</li><li>Three</li></ul><a href="#">A link</a>'>
+h1 { color: navy; text-align: center; }
+p { color: #444; }
+.warning { color: darkred; background-color: #ffe4e6; }
+.done { color: gray; text-decoration: line-through; }
+</textarea></details></li>
+<li>Remove the link's underline, and make it bold.</li>
+<li>On your computer, create <code>styles.css</code> next to your <code>index.html</code> and <code>about.html</code>, link it from both, and choose a background colour, text colour and font for your site.</li>
 </ol></section>
 
-<section class="checkpoint"><h2>Checkpoint</h2>
-<details><summary>Why is !important a smell?</summary>It escapes the normal specificity rules, so the only way to override it is another !important. Styles become an arms race.</details>
-<details><summary>What does :where() do for library authors?</summary>It adds zero specificity, so your defaults are trivially overridable by users.</details>
+<section class="checkpoint"><h2>Check your understanding</h2>
+<details><summary>In <code>p { color: red; }</code>, which part is the selector, the property and the value?</summary><code>p</code> is the selector, <code>color</code> the property, <code>red</code> the value.</details>
+<details><summary>How do you select every element with <code>class="card"</code>?</summary><code>.card { ... }</code></details>
+<details><summary>Why are classes usually better than ids for styling?</summary>Classes can be reused on many elements, and they're easier to override. An id can only be used once and is very "strong".</details>
+<details><summary>In <code>hsl(210 100% 30%)</code>, what would you change to get a lighter version of the same colour?</summary>The last number, the lightness: for example, <code>hsl(210 100% 70%)</code>.</details>
 </section>
 </article></main>
 <script src="assets/lessons.js"></script>

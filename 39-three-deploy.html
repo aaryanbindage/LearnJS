@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lesson 39 — Performance, Deployment & Production</title>
+<title>Performance, Deployment & Production</title>
 <link rel="stylesheet" href="assets/course.css">
 </head>
 <body data-slug="39-three-deploy">
 <main><article>
-<h1>Lesson 39 — Performance, deployment &amp; production</h1>
+<h1>Performance, deployment &amp; production</h1>
 <p class="lede">A 3D site that runs at 120 FPS on your desktop but 8 FPS on a phone is a failed site. Learn to measure, budget, optimize, and ship.</p>
 
 <h2>Find the bottleneck first</h2>
@@ -129,7 +129,7 @@ npx vite preview     # check the production build locally
 </ul>
 
 <section class="exercises"><h2>Exercises</h2><ol>
-<li>Add <code>Stats</code> to the Lesson 38 galaxy and find which setting (DPR, point count, bloom) costs the most FPS.</li>
+<li>Add <code>Stats</code> to the “<a href="38-three-physics-post.html">Physics, particles &amp; post-processing</a>” galaxy and find which setting (DPR, point count, bloom) costs the most FPS.</li>
 <li>Build an auto quality tier: if average FPS &lt; 45 for 2 seconds, lower pixel ratio and disable shadows.</li>
 <li>Implement <code>disposeObject</code> and verify with <code>renderer.info.memory</code> that textures/geometries go back to zero after removal.</li>
 <li>Add a WebGL fallback screen and a <code>prefers-reduced-motion</code> mode to a previous scene.</li>
